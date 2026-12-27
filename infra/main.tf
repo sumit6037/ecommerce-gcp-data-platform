@@ -3,11 +3,11 @@ locals {
     "storage.googleapis.com", "bigquery.googleapis.com", "dataproc.googleapis.com", "compute.googleapis.com",
     "firestore.googleapis.com", "secretmanager.googleapis.com", "cloudscheduler.googleapis.com",
     "monitoring.googleapis.com", "logging.googleapis.com", "billingbudgets.googleapis.com",
-    "iam.googleapis.com", "cloudresourcemanager.googleapis.com", "datalineage.googleapis.com"])
+  "iam.googleapis.com", "cloudresourcemanager.googleapis.com", "datalineage.googleapis.com"])
   identities = toset(["orders-api", "file-generator", "orders-extractor", "status-api", "pii-lookup",
-    "spark", "airflow", "publisher", "vault-writer", "eraser", "scheduler", "build"])
-  image = "${var.region}-docker.pkg.dev/${var.project_id}/commerce/platform:${var.image_tag}"
-  buckets = toset(["source", "landing", "raw", "processed", "quarantine", "ops", "audit", "artifacts"])
+  "spark", "airflow", "publisher", "vault-writer", "eraser", "scheduler", "build"])
+  image      = "${var.region}-docker.pkg.dev/${var.project_id}/commerce/platform:${var.image_tag}"
+  buckets    = toset(["source", "landing", "raw", "processed", "quarantine", "ops", "audit", "artifacts"])
   bucket_env = { for layer in local.buckets : "${upper(layer)}_BUCKET" => "${var.project_id}-commerce-${layer}" }
   common_env = merge(local.bucket_env, {
     GOOGLE_CLOUD_PROJECT = var.project_id
@@ -86,7 +86,9 @@ resource "random_password" "secrets" {
 resource "google_secret_manager_secret" "secrets" {
   for_each  = random_password.secrets
   secret_id = "commerce-${each.key}"
-  replication { auto {} }
+  replication {
+    auto {}
+  }
   depends_on = [google_project_service.apis]
 }
 resource "google_secret_manager_secret_version" "secrets" {

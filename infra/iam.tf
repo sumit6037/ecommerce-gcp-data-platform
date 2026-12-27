@@ -1,13 +1,13 @@
 locals {
   bucket_grants = {
-    source = { "orders-api" = "roles/storage.objectUser", "file-generator" = "roles/storage.objectUser", "eraser" = "roles/storage.objectAdmin" }
-    landing = { "file-generator" = "roles/storage.objectUser", "airflow" = "roles/storage.objectViewer", "eraser" = "roles/storage.objectAdmin" }
-    raw = { "orders-extractor" = "roles/storage.objectUser", "airflow" = "roles/storage.objectUser", "spark" = "roles/storage.objectViewer", "vault-writer" = "roles/storage.objectViewer", "eraser" = "roles/storage.objectAdmin" }
-    processed = { "spark" = "roles/storage.objectUser", "publisher" = "roles/storage.objectViewer", "airflow" = "roles/storage.objectViewer", "eraser" = "roles/storage.objectAdmin" }
+    source     = { "orders-api" = "roles/storage.objectUser", "file-generator" = "roles/storage.objectUser", "eraser" = "roles/storage.objectAdmin" }
+    landing    = { "file-generator" = "roles/storage.objectUser", "airflow" = "roles/storage.objectViewer", "eraser" = "roles/storage.objectAdmin" }
+    raw        = { "orders-extractor" = "roles/storage.objectUser", "airflow" = "roles/storage.objectUser", "spark" = "roles/storage.objectViewer", "vault-writer" = "roles/storage.objectViewer", "eraser" = "roles/storage.objectAdmin" }
+    processed  = { "spark" = "roles/storage.objectUser", "publisher" = "roles/storage.objectViewer", "airflow" = "roles/storage.objectViewer", "eraser" = "roles/storage.objectAdmin" }
     quarantine = { "spark" = "roles/storage.objectUser", "eraser" = "roles/storage.objectAdmin" }
-    ops = { "eraser" = "roles/storage.objectUser", "airflow" = "roles/storage.objectUser" }
-    audit = { "eraser" = "roles/storage.objectCreator" }
-    artifacts = { "airflow" = "roles/storage.objectViewer", "spark" = "roles/storage.objectViewer", "build" = "roles/storage.objectUser" }
+    ops        = { "eraser" = "roles/storage.objectUser", "airflow" = "roles/storage.objectUser" }
+    audit      = { "eraser" = "roles/storage.objectCreator" }
+    artifacts  = { "airflow" = "roles/storage.objectViewer", "spark" = "roles/storage.objectViewer", "build" = "roles/storage.objectUser" }
   }
   flattened_buckets = merge([for bucket, grants in local.bucket_grants : {
     for identity, role in grants : "${bucket}-${identity}" => { bucket = bucket, identity = identity, role = role }
@@ -17,17 +17,17 @@ locals {
     { for name in ["orders-api", "orders-extractor", "airflow", "publisher", "eraser"] : "${name}-coordination" => { identity = name, role = "roles/datastore.user" } },
     { for name in ["publisher", "status-api", "pii-lookup", "vault-writer", "eraser", "airflow"] : "${name}-query" => { identity = name, role = "roles/bigquery.jobUser" } },
     { "airflow-dataproc" = { identity = "airflow", role = "roles/dataproc.editor" },
-      "spark-worker" = { identity = "spark", role = "roles/dataproc.worker" },
-      "spark-lineage" = { identity = "spark", role = "roles/datalineage.producer" },
-      "airflow-metrics" = { identity = "airflow", role = "roles/monitoring.metricWriter" } }
+      "spark-worker"     = { identity = "spark", role = "roles/dataproc.worker" },
+      "spark-lineage"    = { identity = "spark", role = "roles/datalineage.producer" },
+    "airflow-metrics" = { identity = "airflow", role = "roles/monitoring.metricWriter" } }
   )
   secret_grants = {
-    "api-orders" = { name = "api-token", identity = "orders-api" }
-    "api-extractor" = { name = "api-token", identity = "orders-extractor" }
-    "key-spark" = { name = "token-key", identity = "spark" }
-    "key-lookup" = { name = "token-key", identity = "pii-lookup" }
-    "key-vault" = { name = "token-key", identity = "vault-writer" }
-    "key-eraser" = { name = "token-key", identity = "eraser" }
+    "api-orders"       = { name = "api-token", identity = "orders-api" }
+    "api-extractor"    = { name = "api-token", identity = "orders-extractor" }
+    "key-spark"        = { name = "token-key", identity = "spark" }
+    "key-lookup"       = { name = "token-key", identity = "pii-lookup" }
+    "key-vault"        = { name = "token-key", identity = "vault-writer" }
+    "key-eraser"       = { name = "token-key", identity = "eraser" }
     "airflow-password" = { name = "airflow-password", identity = "airflow" }
   }
 }

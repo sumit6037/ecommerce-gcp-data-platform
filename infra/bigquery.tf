@@ -1,31 +1,31 @@
 locals {
-  schemas = jsondecode(file("${path.module}/table_schemas.json"))
+  schemas  = jsondecode(file("${path.module}/table_schemas.json"))
   datasets = toset(["staging", "curated", "marts", "vault", "ops"])
   dataset_grants = {
     "publisher-staging" = { dataset = "staging", identity = "publisher", role = "roles/bigquery.dataEditor" }
     "publisher-curated" = { dataset = "curated", identity = "publisher", role = "roles/bigquery.dataEditor" }
-    "publisher-marts" = { dataset = "marts", identity = "publisher", role = "roles/bigquery.dataEditor" }
-    "publisher-ops" = { dataset = "ops", identity = "publisher", role = "roles/bigquery.dataEditor" }
-    "airflow-ops" = { dataset = "ops", identity = "airflow", role = "roles/bigquery.dataEditor" }
-    "status-ops" = { dataset = "ops", identity = "status-api", role = "roles/bigquery.dataViewer" }
-    "lookup-vault" = { dataset = "vault", identity = "pii-lookup", role = "roles/bigquery.dataViewer" }
-    "writer-vault" = { dataset = "vault", identity = "vault-writer", role = "roles/bigquery.dataEditor" }
-    "eraser-staging" = { dataset = "staging", identity = "eraser", role = "roles/bigquery.dataEditor" }
-    "eraser-curated" = { dataset = "curated", identity = "eraser", role = "roles/bigquery.dataEditor" }
-    "eraser-vault" = { dataset = "vault", identity = "eraser", role = "roles/bigquery.dataEditor" }
-    "eraser-ops" = { dataset = "ops", identity = "eraser", role = "roles/bigquery.dataEditor" }
+    "publisher-marts"   = { dataset = "marts", identity = "publisher", role = "roles/bigquery.dataEditor" }
+    "publisher-ops"     = { dataset = "ops", identity = "publisher", role = "roles/bigquery.dataEditor" }
+    "airflow-ops"       = { dataset = "ops", identity = "airflow", role = "roles/bigquery.dataEditor" }
+    "status-ops"        = { dataset = "ops", identity = "status-api", role = "roles/bigquery.dataViewer" }
+    "lookup-vault"      = { dataset = "vault", identity = "pii-lookup", role = "roles/bigquery.dataViewer" }
+    "writer-vault"      = { dataset = "vault", identity = "vault-writer", role = "roles/bigquery.dataEditor" }
+    "eraser-staging"    = { dataset = "staging", identity = "eraser", role = "roles/bigquery.dataEditor" }
+    "eraser-curated"    = { dataset = "curated", identity = "eraser", role = "roles/bigquery.dataEditor" }
+    "eraser-vault"      = { dataset = "vault", identity = "eraser", role = "roles/bigquery.dataEditor" }
+    "eraser-ops"        = { dataset = "ops", identity = "eraser", role = "roles/bigquery.dataEditor" }
   }
 }
 resource "google_bigquery_dataset" "datasets" {
-  for_each                   = local.datasets
-  dataset_id                 = each.key
-  location                   = var.region
-  delete_contents_on_destroy = var.force_destroy
+  for_each                    = local.datasets
+  dataset_id                  = each.key
+  location                    = var.region
+  delete_contents_on_destroy  = var.force_destroy
   max_time_travel_hours       = 48
   default_table_expiration_ms = each.key == "staging" ? 86400000 : null
-  description                = "Commerce ${each.key}; owner commerce-engineering"
-  labels = { owner = "commerce-engineering", classification = each.key == "vault" ? "restricted-pii" : "internal" }
-  depends_on = [google_project_service.apis]
+  description                 = "Commerce ${each.key}; owner commerce-engineering"
+  labels                      = { owner = "commerce-engineering", classification = each.key == "vault" ? "restricted-pii" : "internal" }
+  depends_on                  = [google_project_service.apis]
 }
 resource "google_bigquery_table" "tables" {
   for_each            = local.schemas
@@ -35,7 +35,7 @@ resource "google_bigquery_table" "tables" {
   description         = each.value.description
   schema              = jsonencode(each.value.fields)
   clustering          = each.value.clustering
-  labels = { owner = "commerce-engineering", classification = each.value.dataset == "vault" ? "restricted-pii" : "internal" }
+  labels              = { owner = "commerce-engineering", classification = each.value.dataset == "vault" ? "restricted-pii" : "internal" }
   dynamic "time_partitioning" {
     for_each = each.value.partition_field == null ? [] : [each.value.partition_field]
     content {
@@ -93,15 +93,15 @@ resource "google_bigquery_table_iam_member" "vault_tombstones" {
   member     = "serviceAccount:${google_service_account.runtime["vault-writer"].email}"
 }
 resource "google_bigquery_table" "marts" {
-  for_each = fileset("${path.module}/../sql/marts", "*.sql")
-  dataset_id = google_bigquery_dataset.datasets["marts"].dataset_id
-  table_id = regex("marts\\.([a-z_]+)", file("${path.module}/../sql/marts/${each.key}"))[0]
+  for_each            = fileset("${path.module}/../sql/marts", "*.sql")
+  dataset_id          = google_bigquery_dataset.datasets["marts"].dataset_id
+  table_id            = regex("marts\\.([a-z_]+)", file("${path.module}/../sql/marts/${each.key}"))[0]
   deletion_protection = false
-  description = "Versioned commerce reporting view; owner commerce-engineering; classification internal"
-  labels = { owner = "commerce-engineering", classification = "internal" }
+  description         = "Versioned commerce reporting view; owner commerce-engineering; classification internal"
+  labels              = { owner = "commerce-engineering", classification = "internal" }
   view {
     use_legacy_sql = false
-    query = replace(replace(file("${path.module}/../sql/marts/${each.key}"), "{project}", var.project_id), "/(?s)^CREATE OR REPLACE VIEW `[^`]+` AS\\s*/", "")
+    query          = replace(replace(file("${path.module}/../sql/marts/${each.key}"), "{project}", var.project_id), "/(?s)^CREATE OR REPLACE VIEW `[^`]+` AS\\s*/", "")
   }
   depends_on = [google_bigquery_table.tables]
 }

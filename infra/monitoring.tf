@@ -19,7 +19,7 @@ resource "google_billing_budget" "platform" {
   threshold_rules { threshold_percent = 1.0 }
   all_updates_rule {
     monitoring_notification_channels = [google_monitoring_notification_channel.email.id]
-    disable_default_iam_recipients    = false
+    disable_default_iam_recipients   = false
   }
 }
 data "google_project" "current" { project_id = var.project_id }
@@ -27,8 +27,8 @@ resource "google_logging_metric" "events" {
   for_each = {
     failed_run = "severity>=ERROR AND (resource.type=\"cloud_run_job\" OR resource.type=\"cloud_dataproc_batch\" OR logName=\"projects/${var.project_id}/logs/commerce-airflow\")"
     dq_failure = "jsonPayload.message=~\"DQ_GATE_FAILED|MISSING_FX|SCHEMA_BREAK\""
-    api_429 = "resource.type=\"cloud_run_revision\" AND (httpRequest.status=429 OR jsonPayload.message=~\"status=429\")"
-    api_5xx = "resource.type=\"cloud_run_revision\" AND httpRequest.status>=500"
+    api_429    = "resource.type=\"cloud_run_revision\" AND (httpRequest.status=429 OR jsonPayload.message=~\"status=429\")"
+    api_5xx    = "resource.type=\"cloud_run_revision\" AND httpRequest.status>=500"
   }
   name   = "commerce_${each.key}"
   filter = each.value
@@ -101,18 +101,18 @@ resource "google_monitoring_dashboard" "platform" {
     gridLayout = {
       columns = 2
       widgets = [for name, metric in {
-        freshness = google_monitoring_metric_descriptor.freshness.type
-        pipeline_runs = google_monitoring_metric_descriptor.counts["pipeline_runs"].type
-        rows_processed = google_monitoring_metric_descriptor.counts["rows_processed"].type
-        quarantined_rows = google_monitoring_metric_descriptor.counts["quarantined_rows"].type
-        failed_runs = "logging.googleapis.com/user/commerce_failed_run"
+        freshness         = google_monitoring_metric_descriptor.freshness.type
+        pipeline_runs     = google_monitoring_metric_descriptor.counts["pipeline_runs"].type
+        rows_processed    = google_monitoring_metric_descriptor.counts["rows_processed"].type
+        quarantined_rows  = google_monitoring_metric_descriptor.counts["quarantined_rows"].type
+        failed_runs       = "logging.googleapis.com/user/commerce_failed_run"
         quarantine_and_dq = "logging.googleapis.com/user/commerce_dq_failure"
-        api_rate_limits = "logging.googleapis.com/user/commerce_api_429"
-        api_errors = "logging.googleapis.com/user/commerce_api_5xx"
-      } : {
+        api_rate_limits   = "logging.googleapis.com/user/commerce_api_429"
+        api_errors        = "logging.googleapis.com/user/commerce_api_5xx"
+        } : {
         title = name
         xyChart = { dataSets = [{ timeSeriesQuery = { timeSeriesFilter = {
-          filter = "metric.type=\"${metric}\""
+          filter      = "metric.type=\"${metric}\""
           aggregation = { alignmentPeriod = "300s", perSeriesAligner = startswith(metric, "custom.googleapis.com/") ? "ALIGN_MAX" : "ALIGN_SUM" }
         } } }] }
       }]

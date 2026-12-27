@@ -2,10 +2,11 @@
 
 This repository is an implementation to run and validate, not evidence that a GCP live
 assessment has passed. No cloud project credentials were supplied during coding, and
-Terraform, gcloud, Docker, Java and Spark were unavailable in the working environment.
+gcloud, Docker, Java and Spark were unavailable in the working environment. Terraform
+has since been validated using a checksum-verified portable binary; Python/Spark CI passed.
 
-- Terraform resources, container builds, provider compatibility, DAG imports and BigQuery
-  queries need a real deployment check. CI automates tool-based static checks when available.
+- Terraform configuration passes provider validation. Container builds, GCP resource
+  creation, DAG imports and BigQuery queries still need a real deployment check.
 - Core tests and the small local demonstration exercise shared logic. The local reference
   processing code does not emulate every Spark/BigQuery feature or SCD2 reporting query.
 - Available raw history is scanned for correctness. Large historical snapshot scans and

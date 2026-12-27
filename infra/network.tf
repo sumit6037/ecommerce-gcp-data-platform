@@ -48,13 +48,13 @@ resource "google_compute_instance" "airflow" {
   metadata = {
     enable-oslogin = "TRUE"
     startup-script = templatefile("${path.module}/startup.sh.tftpl", {
-      project = var.project_id
-      region = var.region
-      artifact_bucket = google_storage_bucket.layers["artifacts"].name
-      subnetwork = google_compute_subnetwork.platform.id
-      spark_sa = google_service_account.runtime["spark"].email
+      project          = var.project_id
+      region           = var.region
+      artifact_bucket  = google_storage_bucket.layers["artifacts"].name
+      subnetwork       = google_compute_subnetwork.platform.id
+      spark_sa         = google_service_account.runtime["spark"].email
       token_key_secret = "${google_secret_manager_secret.secrets["token-key"].id}/versions/latest"
-      spark_image = "${var.region}-docker.pkg.dev/${var.project_id}/commerce/spark:${var.image_tag}"
+      spark_image      = "${var.region}-docker.pkg.dev/${var.project_id}/commerce/spark:${var.image_tag}"
     })
   }
 }

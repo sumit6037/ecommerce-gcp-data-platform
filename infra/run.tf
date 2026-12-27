@@ -1,17 +1,17 @@
 locals {
   services = toset(["orders-api", "status-api", "pii-lookup"])
   jobs = {
-    seed = { identity = "file-generator", command = "seed", source = "all" }
-    advance = { identity = "file-generator", command = "advance", source = "all" }
-    release = { identity = "file-generator", command = "release", source = "all" }
-    items = { identity = "file-generator", command = "generate", source = "items" }
+    seed      = { identity = "file-generator", command = "seed", source = "all" }
+    advance   = { identity = "file-generator", command = "advance", source = "all" }
+    release   = { identity = "file-generator", command = "release", source = "all" }
+    items     = { identity = "file-generator", command = "generate", source = "items" }
     customers = { identity = "file-generator", command = "generate", source = "customers" }
-    products = { identity = "file-generator", command = "generate", source = "products" }
-    fx = { identity = "file-generator", command = "generate", source = "fx" }
+    products  = { identity = "file-generator", command = "generate", source = "products" }
+    fx        = { identity = "file-generator", command = "generate", source = "fx" }
     extractor = { identity = "orders-extractor", command = "extract", source = "orders" }
     publisher = { identity = "publisher", command = "publish", source = "all" }
-    vault = { identity = "vault-writer", command = "vault", source = "customers" }
-    eraser = { identity = "eraser", command = "delete", source = "all" }
+    vault     = { identity = "vault-writer", command = "vault", source = "customers" }
+    eraser    = { identity = "eraser", command = "delete", source = "all" }
   }
 }
 resource "google_cloud_run_v2_service" "api" {
@@ -93,12 +93,12 @@ resource "google_cloud_run_v2_job" "jobs" {
         resources { limits = { cpu = "2", memory = "4Gi" } }
         dynamic "env" {
           for_each = merge(local.common_env, {
-            SOURCE = each.value.source
-            AUTO_CORRECTIONS = "true"
+            SOURCE            = each.value.source
+            AUTO_CORRECTIONS  = "true"
             SOURCE_DAY_OFFSET = "1"
-            ORDERS_URL = google_cloud_run_v2_service.api["orders-api"].uri
-            API_TOKEN_SECRET = "${google_secret_manager_secret.secrets["api-token"].id}/versions/latest"
-            TOKEN_KEY_SECRET = "${google_secret_manager_secret.secrets["token-key"].id}/versions/latest"
+            ORDERS_URL        = google_cloud_run_v2_service.api["orders-api"].uri
+            API_TOKEN_SECRET  = "${google_secret_manager_secret.secrets["api-token"].id}/versions/latest"
+            TOKEN_KEY_SECRET  = "${google_secret_manager_secret.secrets["token-key"].id}/versions/latest"
           })
           content {
             name  = env.key
@@ -124,7 +124,7 @@ resource "google_cloud_run_v2_job_iam_member" "scheduler" {
   member   = "serviceAccount:${google_service_account.runtime["scheduler"].email}"
 }
 resource "google_cloud_scheduler_job" "sources" {
-  for_each = { advance = "5 * * * *", release = "*/15 * * * *", items = "0 2 * * *", customers = "0 1 * * *", products = "0 1 * * 0", fx = "0 1 * * *" }
+  for_each  = { advance = "5 * * * *", release = "*/15 * * * *", items = "0 2 * * *", customers = "0 1 * * *", products = "0 1 * * 0", fx = "0 1 * * *" }
   name      = "commerce-${each.key}"
   schedule  = each.value
   time_zone = "UTC"

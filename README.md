@@ -3,9 +3,10 @@
 A GCP implementation of the Data Engineer L3 assessment: synthetic upstream systems,
 recoverable ingestion, Spark processing, BigQuery reporting, Airflow orchestration and privacy controls.
 
-**Validation status:** the dependency-free local suite has been exercised. GCP deployment,
-Terraform provider validation, local Spark tests and the live cloud acceptance scenarios still
-need an environment with the required tools and credentials. See [evidence](evidence/README.md).
+**Validation status:** the local suite has been exercised, Python/Spark checks passed in
+GitHub Actions, and Terraform provider validation passed locally. GCP deployment and the
+live cloud acceptance scenarios still need a billing-enabled project and credentials.
+See [evidence](evidence/README.md).
 Cloud evidence and actual GCP spend are not fabricated.
 
 ## Architecture
