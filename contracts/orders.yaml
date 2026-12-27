@@ -1,0 +1,7 @@
+{
+  "source": "orders", "owner": "commerce-engineering", "frequency": "hourly",
+  "cutoff": "logical-window-end + 1 hour", "classification": "restricted",
+  "required_columns": ["order_id", "customer_id", "order_status", "order_total", "currency", "created_at", "updated_at"],
+  "optional_columns": [], "allow_additive": true,
+  "dq": {"primary_key": ["order_id"], "latest_by": "updated_at", "bad_fraction_threshold": 0.01}
+}

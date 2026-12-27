@@ -1,0 +1,8 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_IMAGE}', .]
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, Dockerfile.spark, -t, '${_SPARK_IMAGE}', .]
+images: ['${_IMAGE}', '${_SPARK_IMAGE}']
+options:
+  logging: CLOUD_LOGGING_ONLY

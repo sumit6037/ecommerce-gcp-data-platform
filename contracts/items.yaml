@@ -1,0 +1,7 @@
+{
+  "source": "items", "owner": "commerce-engineering", "frequency": "daily",
+  "cutoff": "02:00 UTC; provisional at 06:00; arrival grace through 08:00", "classification": "internal",
+  "required_columns": ["order_id", "item_id", "product_id", "quantity", "unit_price", "updated_at"],
+  "optional_columns": [], "allow_additive": true,
+  "dq": {"primary_key": ["order_id", "item_id"], "quantity_min": 1, "unit_price_min": 0, "bad_fraction_threshold": 0.01}
+}

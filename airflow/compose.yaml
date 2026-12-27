@@ -1,0 +1,63 @@
+x-airflow: &airflow
+  build:
+    context: ..
+    dockerfile: airflow/Dockerfile
+  env_file: ../.env
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__PARALLELISM: '8'
+    AIRFLOW__WEBSERVER__BASE_URL: http://localhost:8080
+    AIRFLOW_CONN_GOOGLE_CLOUD_DEFAULT: google-cloud-platform://
+    PYTHONPATH: /opt/platform
+  volumes:
+    - ../dags:/opt/airflow/dags:ro
+    - ../commerce:/opt/platform/commerce:ro
+    - ../contracts:/opt/airflow/contracts:ro
+    - ../scripts:/opt/platform/scripts:ro
+    - ../.airflow/logs:/opt/airflow/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U airflow]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+  init:
+    <<: *airflow
+    restart: 'no'
+    command: >-
+      bash -ec 'airflow db migrate;
+      airflow users create --username admin --firstname Assessment --lastname Admin
+      --role Admin --email admin@example.invalid --password "$$AIRFLOW_ADMIN_PASSWORD" ||
+      airflow users reset-password --username admin --password "$$AIRFLOW_ADMIN_PASSWORD"'
+  webserver:
+    <<: *airflow
+    command: webserver
+    ports: [127.0.0.1:8080:8080]
+    depends_on:
+      init: {condition: service_completed_successfully}
+  scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      init: {condition: service_completed_successfully}
+  triggerer:
+    <<: *airflow
+    command: triggerer
+    depends_on:
+      init: {condition: service_completed_successfully}
+volumes:
+  postgres-data:

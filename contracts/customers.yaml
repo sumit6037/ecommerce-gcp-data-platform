@@ -1,0 +1,7 @@
+{
+  "source": "customers", "owner": "customer-data", "frequency": "daily",
+  "cutoff": "05:00 UTC", "classification": "restricted-pii",
+  "required_columns": ["customer_id", "name", "email", "phone", "address", "region", "segment", "marketing_consent", "updated_at"],
+  "optional_columns": ["loyalty_tier"], "allow_additive": true,
+  "dq": {"primary_key": ["customer_id"], "marketing_consent": ["Y", "N"], "bad_fraction_threshold": 0.01}
+}

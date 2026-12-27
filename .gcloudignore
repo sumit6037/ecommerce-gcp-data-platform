@@ -1,0 +1,12 @@
+.git
+.gitignore
+#!include:.gitignore
+.local
+.venv
+.env
+infra/terraform.tfvars
+infra/.terraform
+infra/*.tfstate*
+evidence/private
+**/__pycache__
+**/*.pyc

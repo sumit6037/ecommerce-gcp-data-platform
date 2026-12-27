@@ -1,0 +1,7 @@
+{
+  "source": "fx", "owner": "finance-data", "frequency": "daily",
+  "cutoff": "05:00 UTC", "classification": "internal",
+  "required_columns": ["date", "currency", "rate_to_usd", "updated_at"],
+  "optional_columns": [], "allow_additive": true,
+  "dq": {"primary_key": ["date", "currency"], "rate_to_usd_min_exclusive": 0, "bad_fraction_threshold": 0}
+}

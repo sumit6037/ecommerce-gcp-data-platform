@@ -1,0 +1,7 @@
+{
+  "source": "customer_history", "owner": "customer-data", "frequency": "daily",
+  "cutoff": "before raw PII snapshot retention expires", "classification": "internal-tokenized",
+  "required_columns": ["customer_token", "region", "segment", "marketing_consent", "updated_at", "source_run_id", "record_hash"],
+  "optional_columns": ["loyalty_tier"], "allow_additive": true,
+  "dq": {"primary_key": ["customer_token", "updated_at"], "bad_fraction_threshold": 0.01}
+}

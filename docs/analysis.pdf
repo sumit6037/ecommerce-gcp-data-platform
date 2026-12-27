@@ -1,0 +1,53 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [4 0 R 6 0 R 8 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3692 >>
+stream
+BT /F1 10 Tf 13 TL 40 752 Td ( Assessment analysis and implementation design) Tj T* () Tj T* ( Business problem) Tj T* () Tj T* (Operations needs current order status; finance needs reconciled daily revenue; analysts) Tj T* (need stable customer identities without personal information. Support needs narrowly) Tj T* (authorized contact lookups, and privacy operations needs auditable erasure.) Tj T* () Tj T* (The difficult requirement is convergence: orders and items arrive independently, old) Tj T* (orders change, reference data arrives late, and daily files can be corrected. Retries) Tj T* (alone do not solve these problems. Publication boundaries, deterministic record selection,) Tj T* (historical dimensions and explicit provisional status are central to the design.) Tj T* () Tj T* ( Source implementation) Tj T* () Tj T* (One million synthetic orders span 60 days. A deterministic generator distributes orders) Tj T* (over currencies and status values, puts about 5 percent on one marketplace customer,) Tj T* (and deliberately references customers and products before their snapshots arrive.) Tj T* (The source ledger is durable in GCS. An hourly background job creates new orders and) Tj T* (updates historical orders to refunded. The source API persists a paginated snapshot so) Tj T* (changes during pagination cannot produce gaps. Authentication, shared rate limiting,) Tj T* (rate-limit errors, server failures, slow responses and duplicate pages are separate concerns.) Tj T* () Tj T* (Customer and product snapshots have independent daily and weekly schedules. Generated) Tj T* (personal data uses the reserved example.invalid domain. Item corrections alter quantities,) Tj T* (and optional loyalty_tier and renamed price fields exercise schema evolution.) Tj T* () Tj T* ( Ingestion and recovery) Tj T* () Tj T* (The extractor uses the Airflow logical interval and sends a stable extraction identity) Tj T* (as its request ID. Raw responses are content-addressed. Partial attempts have no success) Tj T* (marker, and are excluded downstream. A rerun reuses the source snapshot and publishes) Tj T* (one manifest only after every page succeeds. A committed rerun performs no API calls.) Tj T* (The client and server use shared Firestore rate-limit slots so multiple backfills share) Tj T* (the same request budget. Non-retryable errors such as HTTP 401 fail immediately.) Tj T* () Tj T* (Checksums protect file content and manifests. Landing files enter raw only after the) Tj T* (generator's marker exists and all checksums match. The late-file DAG also discovers) Tj T* (new revisions for the previous seven days, rather than assuming clock alignment.) Tj T* () Tj T* ( Processing and modelling) Tj T* () Tj T* (Spark reads explicit schemas, validates values, quarantines only non-PII record hashes) Tj T* (and reason codes, selects the latest version deterministically, calculates decimal money,) Tj T* (and joins FX. The hot customer key is handled using adaptive skew joins; small FX data is) Tj T* (broadcast. Customer observations retain historical timestamps for warehouse SCD2.) Tj T* () Tj T* (Processed data is partitioned Parquet. Partition fingerprints include stable data and) Tj T* (source lineage, not the processing clock. Unchanged partitions reuse the existing URI.) Tj T* (Changed partitions receive a new version. A successful processing manifest identifies) Tj T* (the complete set to load. BigQuery staging is isolated by processing run ID.) Tj T* () Tj T* (BigQuery quality checks run before the publication transaction. Curated facts use guarded) Tj T* (MERGE, with latest timestamps and deterministic tie-breaking. Customer and product) Tj T* ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 3757 >>
+stream
+BT /F1 10 Tf 13 TL 40 752 Td (observations are retained and compressed into SCD2 intervals when tracked attributes) Tj T* (change. Unknown members are inferred and subsequently resolved. Curated updates and) Tj T* (partition-status changes commit together. Reporting views reflect the committed state.) Tj T* () Tj T* ( Financial interpretation) Tj T* () Tj T* (Completed orders contribute positive revenue. Refunded and cancelled orders no longer) Tj T* (contribute to completed-order revenue; this is a restatement model, not a refund ledger.) Tj T* (Rates are synthetic daily rates to USD on the order creation date. A missing rate leaves) Tj T* (the USD amount unknown and keeps the finance partition provisional.) Tj T* () Tj T* (At 06:00 UTC, publication can be provisional if an items file is late. FINAL requires) Tj T* (readiness records for items, customers and FX and satisfactory order/item reconciliation.) Tj T* (A later source correction can revise a previously final date. Consumers must read the) Tj T* (status API rather than assuming that old dates can never change.) Tj T* () Tj T* (Revenue by historical region joins the order timestamp to a dimension interval. Revenue) Tj T* (by current region joins the same order to the current customer version. Repeat-purchase) Tj T* (rate is customers with at least two completed orders divided by customers with at least) Tj T* (one completed order in the 30-day window. Ranking uses DENSE_RANK, so tied top-ten) Tj T* (ranks can produce more than ten products. Growth is NULL when the previous day's) Tj T* (revenue is zero; the calendar includes days without orders.) Tj T* () Tj T* ( Security and privacy) Tj T* () Tj T* (Every runtime component has a separate attached service account. Secrets are read from) Tj T* (Secret Manager, and no service-account key files are used. Curated facts and dimensions) Tj T* (use keyed HMAC customer tokens. Authorized mart views provide the analyst boundary;) Tj T* (analysts cannot query the underlying vault. Support lookup is a separately authorized) Tj T* (Cloud Run service, verifies a signed identity token, and must persist an audit event) Tj T* (before returning personal details. Pipeline identities are not granted invocation.) Tj T* () Tj T* (Erasure records a tombstone, removes or unlinks the customer across object data and) Tj T* (warehouse layers, repairs raw manifests, invalidates partition fingerprints, and produces) Tj T* (evidence. Synthetic source regeneration observes tombstones. GCS versioning and soft) Tj T* (delete are disabled; BigQuery time travel is set to 48 hours. BigQuery fail-safe storage) Tj T* (may retain data for a further seven days and is not directly queryable by project users.) Tj T* (Operational deletion evidence retains a token rather than contact information.) Tj T* () Tj T* ( Deployment and cost) Tj T* () Tj T* (Terraform creates platform resources including the budget, identities, policies, containers,) Tj T* (schedules, datasets, tables, network, Airflow VM, dashboard and alerts. Cloud Build builds) Tj T* (application and Spark dependency images. Airflow uses a small VM and Postgres instead) Tj T* (of Composer to reduce the minimum cost for a short assessment. This carries additional) Tj T* (patching, backup and availability work that a managed orchestrator would reduce.) Tj T* () Tj T* (The deployment command establishes a budget before compute resources. A cold source) Tj T* (seed and the first backfill are separate from infrastructure recreation. Redeployment) Tj T* (time and actual billing totals must be measured in the candidate's project; neither has) Tj T* (been measured in the local implementation environment.) Tj T* () Tj T* ( At 100 times the data volume) Tj T* () Tj T* ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 1309 >>
+stream
+BT /F1 10 Tf 13 TL 40 752 Td (Replace whole-history raw scans with a partition manifest index and transactional) Tj T* (incremental state \(for example an open table format with an explicit change feed\).) Tj T* (Maintain an affected-order index linking source updates to creation-date partitions.) Tj T* (Build SCD2 only for changed keys and separate low-latency operational updates from the) Tj T* (daily finance recomputation. Use managed orchestration, dedicated warehouse slot and) Tj T* (query budgets where justified, and stronger workload isolation. Benchmark salting versus) Tj T* (AQE on the marketplace key, target 128-256 MiB Parquet files, and tune partitions using) Tj T* (measured bytes and shuffle spill. Add managed lineage, recovery drills, independent) Tj T* (reconciliation totals, release promotion, and retention-aware token-key migration.) Tj T* () Tj T* ( Verification and limitations) Tj T* () Tj T* (Local recovery and end-to-end tests exercise the shared code. Separate local Spark tests) Tj T* (are included and require Java 17 and PySpark. Cloud deployment, BigQuery SQL execution,) Tj T* (group-based access, live alerts and the twelve live scenarios require verification on GCP.) Tj T* (See docs/limitations.md and evidence/README.md for the current evidence boundary.) Tj T* ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000323 00000 n 
+0000004067 00000 n 
+0000004193 00000 n 
+0000008002 00000 n 
+0000008128 00000 n 
+trailer << /Size 10 /Root 1 0 R >>
+startxref
+9489
+%%EOF

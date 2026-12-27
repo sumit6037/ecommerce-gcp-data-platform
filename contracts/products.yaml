@@ -1,0 +1,7 @@
+{
+  "source": "products", "owner": "catalog", "frequency": "weekly Sunday",
+  "cutoff": "Sunday 05:00 UTC", "classification": "internal",
+  "required_columns": ["product_id", "product_name", "category", "list_price", "updated_at"],
+  "optional_columns": [], "allow_additive": true,
+  "dq": {"primary_key": ["product_id"], "list_price_min": 0, "bad_fraction_threshold": 0.01}
+}

@@ -1,0 +1,824 @@
+{
+  "curated.orders": {
+    "dataset": "curated",
+    "table": "orders",
+    "fields": [
+      {
+        "name": "order_id",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "order id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "order_status",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "order status; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "order_total",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "order total; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "currency",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "currency; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "created_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "created at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "updated_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "updated at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "record_hash",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "record hash; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "order_date",
+        "type": "DATE",
+        "mode": "NULLABLE",
+        "description": "order date; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "order_total_usd",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "order total usd; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "item_total",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "item total; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "reconciliation_status",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "reconciliation status; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "inside_grace",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "inside grace; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_region",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer region; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_segment",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer segment; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_inferred",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "customer inferred; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "order_date",
+    "clustering": [
+      "customer_token",
+      "order_status"
+    ],
+    "description": "Commerce orders. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "curated.items": {
+    "dataset": "curated",
+    "table": "items",
+    "fields": [
+      {
+        "name": "order_id",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "order id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "item_id",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "item id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "product_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "product id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "quantity",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "quantity; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "unit_price",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "unit price; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "updated_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "updated at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "record_hash",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "record hash; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "line_total",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "line total; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "order_date",
+        "type": "DATE",
+        "mode": "NULLABLE",
+        "description": "order date; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "currency",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "currency; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "line_total_usd",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "line total usd; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "product_name",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "product name; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "category",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "category; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "product_inferred",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "product inferred; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "order_date",
+    "clustering": [
+      "order_id",
+      "product_id"
+    ],
+    "description": "Commerce items. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "curated.customer_observations": {
+    "dataset": "curated",
+    "table": "customer_observations",
+    "fields": [
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "region",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "region; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "segment",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "segment; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "marketing_consent",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "marketing consent; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "loyalty_tier",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "loyalty tier; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "updated_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "updated at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "record_hash",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "record hash; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "updated_at",
+    "clustering": [
+      "customer_token"
+    ],
+    "description": "Commerce customer observations. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "curated.product_observations": {
+    "dataset": "curated",
+    "table": "product_observations",
+    "fields": [
+      {
+        "name": "product_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "product id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "product_name",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "product name; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "category",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "category; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "list_price",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "list price; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "updated_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "updated at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "record_hash",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "record hash; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "updated_at",
+    "clustering": [
+      "product_id"
+    ],
+    "description": "Commerce product observations. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "curated.dim_customer": {
+    "dataset": "curated",
+    "table": "dim_customer",
+    "fields": [
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "region",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "region; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "segment",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "segment; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "marketing_consent",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "marketing consent; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "loyalty_tier",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "loyalty tier; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "valid_from",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "valid from; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "valid_to",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "valid to; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "is_current",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "is current; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "is_inferred",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "is inferred; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source run id; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "valid_from",
+    "clustering": [
+      "customer_token"
+    ],
+    "description": "Commerce dim customer. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "curated.dim_product": {
+    "dataset": "curated",
+    "table": "dim_product",
+    "fields": [
+      {
+        "name": "product_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "product id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "product_name",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "product name; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "category",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "category; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "list_price",
+        "type": "NUMERIC",
+        "mode": "NULLABLE",
+        "description": "list price; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "valid_from",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "valid from; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "valid_to",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "valid to; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "is_current",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "is current; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "is_inferred",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "is inferred; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source run id; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "valid_from",
+    "clustering": [
+      "product_id"
+    ],
+    "description": "Commerce dim product. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "vault.customer_contacts": {
+    "dataset": "vault",
+    "table": "customer_contacts",
+    "fields": [
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "customer token; owner: commerce-engineering; classification: restricted-pii"
+      },
+      {
+        "name": "name",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "name; owner: commerce-engineering; classification: restricted-pii"
+      },
+      {
+        "name": "email",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "email; owner: commerce-engineering; classification: restricted-pii"
+      },
+      {
+        "name": "phone",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "phone; owner: commerce-engineering; classification: restricted-pii"
+      },
+      {
+        "name": "address",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "address; owner: commerce-engineering; classification: restricted-pii"
+      },
+      {
+        "name": "updated_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "updated at; owner: commerce-engineering; classification: restricted-pii"
+      }
+    ],
+    "partition_field": null,
+    "clustering": [
+      "customer_token"
+    ],
+    "description": "Commerce customer contacts. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.runs": {
+    "dataset": "ops",
+    "table": "runs",
+    "fields": [
+      {
+        "name": "run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "run_date",
+        "type": "DATE",
+        "mode": "NULLABLE",
+        "description": "run date; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "state",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "state; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "started_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "started at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "completed_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "completed at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "error",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "error; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "rows_processed",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "rows processed; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "quarantined_rows",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "quarantined rows; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "run_date",
+    "clustering": [
+      "state"
+    ],
+    "description": "Commerce runs. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.partition_status": {
+    "dataset": "ops",
+    "table": "partition_status",
+    "fields": [
+      {
+        "name": "dataset",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "dataset; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "partition_date",
+        "type": "DATE",
+        "mode": "NULLABLE",
+        "description": "partition date; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "status",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "status; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "last_refresh",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "last refresh; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "row_count",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "row count; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "dq_passed",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "dq passed; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_watermark",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "source watermark; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "partition_date",
+    "clustering": [
+      "dataset"
+    ],
+    "description": "Commerce partition status. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.dq_results": {
+    "dataset": "ops",
+    "table": "dq_results",
+    "fields": [
+      {
+        "name": "run_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "run id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "check_name",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "check name; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "passed",
+        "type": "BOOLEAN",
+        "mode": "NULLABLE",
+        "description": "passed; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "violations",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "violations; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "checked_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "checked at; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "checked_at",
+    "clustering": [
+      "run_id"
+    ],
+    "description": "Commerce dq results. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.source_readiness": {
+    "dataset": "ops",
+    "table": "source_readiness",
+    "fields": [
+      {
+        "name": "source",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "source; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "source_date",
+        "type": "DATE",
+        "mode": "NULLABLE",
+        "description": "source date; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "revision",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "revision; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "ingested_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "ingested at; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "source_date",
+    "clustering": [
+      "source"
+    ],
+    "description": "Commerce source readiness. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.lookup_audit": {
+    "dataset": "ops",
+    "table": "lookup_audit",
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "event id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "who",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "who; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "looked_up_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "looked up at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "outcome",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "outcome; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "looked_up_at",
+    "clustering": [
+      "who"
+    ],
+    "description": "Commerce lookup audit. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.deletion_evidence": {
+    "dataset": "ops",
+    "table": "deletion_evidence",
+    "fields": [
+      {
+        "name": "request_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "request id; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "requested_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "requested at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "completed_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "completed at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "evidence_json",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "evidence json; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": "requested_at",
+    "clustering": [
+      "customer_token"
+    ],
+    "description": "Commerce deletion evidence. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  },
+  "ops.tombstones": {
+    "dataset": "ops",
+    "table": "tombstones",
+    "fields": [
+      {
+        "name": "customer_token",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "customer token; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "deleted_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE",
+        "description": "deleted at; owner: commerce-engineering; classification: internal"
+      },
+      {
+        "name": "request_id",
+        "type": "STRING",
+        "mode": "NULLABLE",
+        "description": "request id; owner: commerce-engineering; classification: internal"
+      }
+    ],
+    "partition_field": null,
+    "clustering": [
+      "customer_token"
+    ],
+    "description": "Commerce tombstones. Owner: commerce-engineering. See docs/table-catalogue.md for grain and load semantics."
+  }
+}

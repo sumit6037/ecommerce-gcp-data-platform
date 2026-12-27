@@ -1,0 +1,9 @@
+project_id         = "your-personal-trial-project"
+billing_account    = "000000-000000-000000"
+notification_email = "you@example.com"
+analyst_group      = "analysts@your-domain.example"
+support_group      = "support@your-domain.example"
+engineer_group     = "engineers@your-domain.example"
+source_epoch       = "2026-10-29T00:00:00Z"
+region             = "us-central1"
+budget_usd         = 50
