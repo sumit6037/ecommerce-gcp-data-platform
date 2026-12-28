@@ -4,25 +4,6 @@ resource "google_monitoring_notification_channel" "email" {
   labels       = { email_address = var.notification_email }
   depends_on   = [google_project_service.apis]
 }
-resource "google_billing_budget" "platform" {
-  billing_account = var.billing_account
-  display_name    = "Commerce assessment budget"
-  budget_filter { projects = ["projects/${data.google_project.current.number}"] }
-  amount {
-    specified_amount {
-      currency_code = "USD"
-      units         = tostring(var.budget_usd)
-    }
-  }
-  threshold_rules { threshold_percent = 0.5 }
-  threshold_rules { threshold_percent = 0.9 }
-  threshold_rules { threshold_percent = 1.0 }
-  all_updates_rule {
-    monitoring_notification_channels = [google_monitoring_notification_channel.email.id]
-    disable_default_iam_recipients   = false
-  }
-}
-data "google_project" "current" { project_id = var.project_id }
 resource "google_logging_metric" "events" {
   for_each = {
     failed_run = "severity>=ERROR AND (resource.type=\"cloud_run_job\" OR resource.type=\"cloud_dataproc_batch\" OR logName=\"projects/${var.project_id}/logs/commerce-airflow\")"

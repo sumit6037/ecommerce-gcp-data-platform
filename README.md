@@ -90,6 +90,25 @@ An existing Firestore default database must be imported rather than created a se
 Terraform state contains generated secrets; keep it private and use an encrypted remote
 backend with access controls for ongoing use. Never commit state or `terraform.tfvars`.
 
+To deploy a new platform while deferring budget automation:
+
+```bash
+python3 scripts/manage.py deploy --skip-budget
+python3 scripts/manage.py deploy --apply --skip-budget
+```
+
+The budget code is isolated in `infra/budget.tf`. The flag disables its resource, its
+project lookup and the Budget API, and is passed to every Terraform plan/apply phase.
+Monitoring and pipeline failure alerts remain enabled. Your existing GCP project must
+still have billing enabled; skipping a budget does not make the services free.
+Alternatively, persist `enable_budget = false` in your private tfvars file for direct
+Terraform use. Disabling it on a stack with an existing managed budget plans its removal.
+
+To add the budget later, set `enable_budget = true`, a real `billing_account`, and
+`budget_currency` / `budget_amount` in that account's currency (for example INR / 1000).
+Run `terraform -chdir=infra plan`, then `terraform -chdir=infra apply` without the skip flag.
+Budget tracking excludes credits so alerts can trigger while trial credit covers usage.
+
 Initial source population is explicit and can take longer than infrastructure deployment:
 
 ```powershell

@@ -1,5 +1,14 @@
 variable "project_id" { type = string }
-variable "billing_account" { type = string }
+variable "billing_account" {
+  description = "Billing account ID; only needed when enable_budget is true."
+  type        = string
+  default     = null
+}
+variable "enable_budget" {
+  description = "Create the optional billing budget; project billing must remain enabled independently."
+  type        = bool
+  default     = true
+}
 variable "notification_email" { type = string }
 variable "analyst_group" { type = string }
 variable "support_group" { type = string }
@@ -14,8 +23,27 @@ variable "image_tag" {
   default = "v1"
 }
 variable "budget_usd" {
-  type    = number
-  default = 50
+  description = "Legacy USD alert amount; prefer budget_amount and budget_currency."
+  type        = number
+  default     = 50
+}
+variable "budget_currency" {
+  description = "Currency matching the billing account, for example USD or INR."
+  type        = string
+  default     = "USD"
+  validation {
+    condition     = can(regex("^[A-Z]{3}$", var.budget_currency))
+    error_message = "budget_currency must be an uppercase ISO currency code."
+  }
+}
+variable "budget_amount" {
+  description = "Alert budget in whole units of budget_currency; required for non-USD budgets."
+  type        = number
+  default     = null
+  validation {
+    condition     = var.budget_amount == null ? true : var.budget_amount > 0 && floor(var.budget_amount) == var.budget_amount
+    error_message = "budget_amount must be a positive whole number."
+  }
 }
 variable "force_destroy" {
   type    = bool

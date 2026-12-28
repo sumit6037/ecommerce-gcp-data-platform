@@ -7,3 +7,8 @@ engineer_group     = "engineers@your-domain.example"
 source_epoch       = "2026-10-29T00:00:00Z"
 region             = "us-central1"
 budget_usd         = 50
+# To defer budget automation on a new deployment:
+# enable_budget = false
+# To add an INR budget later, replace budget_usd with:
+# budget_currency = "INR"
+# budget_amount   = 1000

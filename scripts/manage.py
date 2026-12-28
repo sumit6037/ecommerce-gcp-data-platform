@@ -77,21 +77,23 @@ def package():
     return output
 
 
-def deploy(apply):
+def deploy(apply, skip_budget=False):
     cfg = settings()
     schemas()
     output = package()
+    budget_args = ["-var=enable_budget=false"] if skip_budget else []
     run("terraform", "-chdir=infra", "init")
     run("terraform", "-chdir=infra", "validate")
     if not apply:
-        run("terraform", "-chdir=infra", "plan")
+        run("terraform", "-chdir=infra", "plan", *budget_args)
         return
-    # Budget first. Targeting is confined to first-deploy bootstrap dependencies.
-    run("terraform", "-chdir=infra", "apply", "-auto-approve", "-target=google_billing_budget.platform")
+    # Keep the budget optional, with the same setting on every Terraform invocation.
+    if not skip_budget:
+        run("terraform", "-chdir=infra", "apply", "-auto-approve", "-target=google_billing_budget.platform")
     targets = ["google_storage_bucket.layers", "google_artifact_registry_repository.images",
                "google_storage_bucket_iam_member.runtime", "google_artifact_registry_repository_iam_member.builder",
                "google_project_iam_member.runtime", "google_secret_manager_secret_version.secrets"]
-    run("terraform", "-chdir=infra", "apply", "-auto-approve", *["-target=" + target for target in targets])
+    run("terraform", "-chdir=infra", "apply", "-auto-approve", *budget_args, *["-target=" + target for target in targets])
     project, region = cfg["project_id"], cfg["region"]
     bucket = f"{project}-commerce-artifacts"
     image = f"{region}-docker.pkg.dev/{project}/commerce/platform:{cfg['image_tag']}"
@@ -103,7 +105,7 @@ def deploy(apply):
     for name in ("platform.zip", "contracts.zip", "release.zip"):
         run("gcloud", "storage", "cp", output / name, f"gs://{bucket}/{name}", "--project", project)
     run("gcloud", "storage", "cp", ROOT / "spark/job.py", f"gs://{bucket}/spark/job.py", "--project", project)
-    run("terraform", "-chdir=infra", "apply", "-auto-approve")
+    run("terraform", "-chdir=infra", "apply", "-auto-approve", *budget_args)
     for path in sorted((ROOT / "sql/marts").glob("*.sql")):
         run("bq", "--project_id=" + project, "query", "--use_legacy_sql=false", path.read_text().format(project=project))
     print("Deployment completed. Run seed once, ingest the initial history, then unpause the DAGs; see docs/runbook.md.")
@@ -158,6 +160,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["schemas", "package", "deploy", "seed", "backfill", "replay", "delete", "teardown", "analysis"])
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--skip-budget", action="store_true", help="Defer optional budget creation; project billing stays enabled")
     parser.add_argument("--start")
     parser.add_argument("--end")
     parser.add_argument("--customer-id")
@@ -167,7 +170,7 @@ def main():
     elif args.command == "package":
         print(package())
     elif args.command == "deploy":
-        deploy(args.apply)
+        deploy(args.apply, skip_budget=args.skip_budget)
     elif args.command == "seed":
         cloud_job("seed", ["seed"])
     elif args.command in {"backfill", "replay"}:

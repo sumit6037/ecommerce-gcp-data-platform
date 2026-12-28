@@ -2,7 +2,7 @@ locals {
   apis = toset(["run.googleapis.com", "artifactregistry.googleapis.com", "cloudbuild.googleapis.com",
     "storage.googleapis.com", "bigquery.googleapis.com", "dataproc.googleapis.com", "compute.googleapis.com",
     "firestore.googleapis.com", "secretmanager.googleapis.com", "cloudscheduler.googleapis.com",
-    "monitoring.googleapis.com", "logging.googleapis.com", "billingbudgets.googleapis.com",
+    "monitoring.googleapis.com", "logging.googleapis.com",
   "iam.googleapis.com", "cloudresourcemanager.googleapis.com", "datalineage.googleapis.com"])
   identities = toset(["orders-api", "file-generator", "orders-extractor", "status-api", "pii-lookup",
   "spark", "airflow", "publisher", "vault-writer", "eraser", "scheduler", "build"])
@@ -19,7 +19,7 @@ locals {
   })
 }
 resource "google_project_service" "apis" {
-  for_each           = local.apis
+  for_each           = setunion(local.apis, var.enable_budget ? toset(["billingbudgets.googleapis.com"]) : toset([]))
   service            = each.key
   disable_on_destroy = false
 }

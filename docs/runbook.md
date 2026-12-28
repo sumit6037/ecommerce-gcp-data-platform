@@ -35,6 +35,19 @@ VM startup logs are available in the serial console. Initial seeding and backfil
 not claimed to complete in 20 minutes; measure the assessment's recovery/redeployment
 requirement against an already populated project and record the observed timing.
 
+### Defer the optional budget
+
+On a new deployment, use `python3 scripts/manage.py deploy --skip-budget` to preview,
+then `python3 scripts/manage.py deploy --apply --skip-budget` to deploy. This defers only
+the billing-budget resources; the billing link on the project must stay active. Source
+and pipeline monitoring continue to be deployed. `billing_account` can be omitted when
+the budget is disabled. Keep using the flag, or persist `enable_budget = false`, until
+you are ready to configure a budget.
+
+To enable it later, set `enable_budget = true`, the account ID and the budget's currency
+and whole-unit amount in tfvars, then run a normal Terraform plan/apply. Review the
+plan: changing an already-enabled budget to disabled removes that budget resource.
+
 ## Rerun and backfill
 
 ```powershell
