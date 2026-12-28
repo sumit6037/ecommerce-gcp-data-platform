@@ -53,7 +53,8 @@ resource "google_bigquery_dataset_access" "runtime" {
 resource "google_bigquery_dataset_access" "analyst" {
   dataset_id     = google_bigquery_dataset.datasets["marts"].dataset_id
   role           = "READER"
-  group_by_email = var.analyst_group
+  group_by_email = var.persona_identity_type == "group" ? var.analyst_group : null
+  user_by_email  = var.persona_identity_type == "user" ? var.analyst_group : null
 }
 resource "google_bigquery_dataset_access" "authorized_marts" {
   dataset_id = google_bigquery_dataset.datasets["curated"].dataset_id
@@ -78,7 +79,7 @@ resource "google_bigquery_dataset_access" "authorized_marts_ops" {
 resource "google_project_iam_member" "analyst_jobs" {
   project = var.project_id
   role    = "roles/bigquery.jobUser"
-  member  = "group:${var.analyst_group}"
+  member  = "${var.persona_identity_type}:${var.analyst_group}"
 }
 resource "google_bigquery_table_iam_member" "audit_writer" {
   dataset_id = "ops"

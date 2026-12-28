@@ -58,6 +58,18 @@ def settings():
     return result
 
 
+def validate_personas(configuration):
+    identity_type = configuration.get("persona_identity_type", "group")
+    if identity_type not in {"group", "user"}:
+        raise SystemExit("persona_identity_type must be group or user.")
+    for field in ("analyst_group", "support_group", "engineer_group"):
+        email = configuration.get(field, "")
+        if identity_type == "group" and email.lower().endswith(("@gmail.com", "@googlemail.com")):
+            raise SystemExit(f"{field} contains a personal Gmail account, but persona_identity_type is group. "
+                             'Use a real Google Group, or explicitly set persona_identity_type = "user" '
+                             "for initial individual-account setup. Separate identities are required for access-isolation evidence.")
+
+
 def schemas():
     sql = (ROOT / "sql/schema.sql").read_text()
     result = {}
@@ -101,6 +113,7 @@ def package():
 
 def deploy(apply, skip_budget=False):
     cfg = settings()
+    validate_personas(cfg)
     schemas()
     output = package()
     budget_args = ["-var=enable_budget=false"] if skip_budget else []

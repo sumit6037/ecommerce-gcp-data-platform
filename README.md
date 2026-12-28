@@ -70,9 +70,19 @@ Alternatively: `docker build -f tests/Dockerfile -t commerce-tests .`, then
 ## Deploy to your personal GCP trial project
 
 Prerequisites: billing-enabled personal project, Google Cloud SDK including `bq`,
-Terraform >=1.6, Python, and real analyst/support/engineer Google Groups. The deploying
+Terraform >=1.6, Python, and configured persona identities (real Google Groups for the
+assessment, or the explicit initial user-account option below). The deploying
 identity needs permissions to create the resources and configure the billing budget.
 Runtime identities do not receive Owner or Editor. Budget alerts do not cap spending.
+
+The three `*_group` settings normally contain existing Google Group addresses. For an
+initial deployment using individual Google accounts, explicitly set
+`persona_identity_type = "user"` and put the user email addresses in those same fields.
+This changes only the persona grants to `user:` and BigQuery `user_by_email`; runtime
+service identities and service-to-service permissions are unaffected. A single operator
+can bootstrap all roles, but cannot demonstrate analyst/support isolation. For assessment
+access-control evidence, use distinct principals and the required support-group setup
+(`persona_identity_type = "group"`, the default).
 
 If Cloud Shell's `terraform` command only prints installation instructions, install the
 CI-pinned binary in your persistent home directory:

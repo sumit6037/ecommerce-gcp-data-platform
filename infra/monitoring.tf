@@ -39,16 +39,19 @@ resource "google_monitoring_alert_policy" "failures" {
   for_each     = toset(["failed_run", "dq_failure"])
   display_name = "Commerce ${each.key}"
   combiner     = "OR"
-  conditions {
-    display_name = "An actionable event occurred"
-    condition_threshold {
-      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.events[each.key].name}\""
-      comparison      = "COMPARISON_GT"
-      threshold_value = 0
-      duration        = "0s"
-      aggregations {
-        alignment_period   = "300s"
-        per_series_aligner = "ALIGN_SUM"
+  dynamic "conditions" {
+    for_each = toset(["cloud_run_job", "cloud_dataproc_batch", "gce_instance", "global"])
+    content {
+      display_name = "An actionable event occurred on ${conditions.value}"
+      condition_threshold {
+        filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.events[each.key].name}\" AND resource.type=\"${conditions.value}\""
+        comparison      = "COMPARISON_GT"
+        threshold_value = 0
+        duration        = "0s"
+        aggregations {
+          alignment_period   = "300s"
+          per_series_aligner = "ALIGN_SUM"
+        }
       }
     }
   }

@@ -60,3 +60,14 @@ class DeploymentTests(unittest.TestCase):
              patch.object(manage.subprocess, "run", return_value=old):
             with self.assertRaisesRegex(SystemExit, "working Terraform >=1.6"):
                 manage.find_terraform()
+
+    def test_personal_email_is_rejected_as_a_group_before_any_deployment(self):
+        config = {"analyst_group": "operator@gmail.com"}
+        with patch.object(manage, "settings", return_value=config), patch.object(manage, "run") as execute:
+            with self.assertRaisesRegex(SystemExit, "analyst_group contains a personal Gmail"):
+                manage.deploy(apply=True, skip_budget=True)
+            execute.assert_not_called()
+
+    def test_explicit_user_setup_accepts_personal_email(self):
+        manage.validate_personas({"persona_identity_type": "user", "analyst_group": "operator@gmail.com",
+                                  "support_group": "operator@gmail.com", "engineer_group": "operator@gmail.com"})

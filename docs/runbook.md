@@ -165,6 +165,14 @@ An alert must identify DAG, task, logical date, error and log link. Use its run 
 Cloud Run, Dataproc, BigQuery and Airflow records. Check `ops.dq_results` before clearing
 a failed task. A successful retry must not depend on manually editing curated tables.
 
+If IAM reports that a configured group principal is actually a user, either supply real
+Google Groups or explicitly set `persona_identity_type = "user"` for initial setup with
+individual Google accounts. Keep the existing Terraform state and rerun the deployment;
+there is no need to destroy successful resources. Before the assessment, use distinct
+persona identities and the required group-based support access to demonstrate isolation.
+Failure and DQ metric alerts use separate OR conditions with explicit resource types for
+Cloud Run jobs, Dataproc batches, and Airflow logs from global/Compute Engine resources.
+
 The budget sends alerts at 50%, 90% and 100%; it is not a spending cap. Record actual
 billing totals after the live run. Suspend source schedules and stop the Airflow VM
 outside the demonstration window. To remove everything created by this Terraform stack:

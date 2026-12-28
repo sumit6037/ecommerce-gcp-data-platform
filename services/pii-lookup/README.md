@@ -1,7 +1,8 @@
 # Audited contact lookup
 
 Run the shared image with `SERVICE=pii-lookup`. Cloud Run invocation is granted only to
-the configured support group. The application additionally verifies the signed identity
+the configured support group by default. Initial setup can explicitly select an individual
+support user with `persona_identity_type = "user"`. The application additionally verifies the signed identity
 token against its configured audience. Analysts and pipeline identities receive no invoker grant.
 
 `GET /v1/customers/CUST-N` returns the current name, email, phone and address. Every

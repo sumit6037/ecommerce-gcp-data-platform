@@ -4,6 +4,9 @@ notification_email = "you@example.com"
 analyst_group      = "analysts@your-domain.example"
 support_group      = "support@your-domain.example"
 engineer_group     = "engineers@your-domain.example"
+# Group emails are the default. For initial setup using individual Google accounts:
+# persona_identity_type = "user"
+# Then the three *_group values must contain the actual user email addresses.
 source_epoch       = "2026-10-29T00:00:00Z"
 region             = "us-central1"
 budget_usd         = 50

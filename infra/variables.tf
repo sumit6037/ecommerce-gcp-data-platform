@@ -13,6 +13,15 @@ variable "notification_email" { type = string }
 variable "analyst_group" { type = string }
 variable "support_group" { type = string }
 variable "engineer_group" { type = string }
+variable "persona_identity_type" {
+  description = "Use group for assessment personas, or explicitly select user for initial deployment with individual Google accounts. The *_group variables then contain user emails."
+  type        = string
+  default     = "group"
+  validation {
+    condition     = contains(["group", "user"], var.persona_identity_type)
+    error_message = "persona_identity_type must be group or user."
+  }
+}
 variable "source_epoch" { type = string }
 variable "region" {
   type    = string

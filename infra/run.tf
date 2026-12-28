@@ -67,14 +67,14 @@ resource "google_cloud_run_v2_service_iam_member" "support" {
   location = var.region
   name     = google_cloud_run_v2_service.api["pii-lookup"].name
   role     = "roles/run.invoker"
-  member   = "group:${var.support_group}"
+  member   = "${var.persona_identity_type}:${var.support_group}"
 }
 resource "google_cloud_run_v2_service_iam_member" "status" {
   for_each = toset([var.support_group, var.analyst_group, var.engineer_group])
   location = var.region
   name     = google_cloud_run_v2_service.api["status-api"].name
   role     = "roles/run.invoker"
-  member   = "group:${each.key}"
+  member   = "${var.persona_identity_type}:${each.key}"
 }
 resource "google_cloud_run_v2_job" "jobs" {
   for_each            = local.jobs
