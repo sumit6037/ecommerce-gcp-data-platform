@@ -17,7 +17,7 @@ from collections import defaultdict
 from commerce.core import UTC, canonical, configure_logging, customer_token, digest, enforce_schema
 from commerce.secrets import secret
 from commerce.storage import committed, store
-from commerce.spark_transforms import deduplicate, line_amounts
+from commerce.spark_transforms import deduplicate, line_amounts, validate_item_values
 
 FIELDS = {
     "orders": ["order_id", "customer_id", "order_status", "order_total", "currency", "created_at", "updated_at"],
@@ -102,10 +102,8 @@ def main():
                 invalid = F.col("order_id").isNull() | F.col("customer_id").isNull() | F.col("created_at").isNull() | F.col("order_total").isNull() | (F.col("order_total") < 0) | ~F.col("order_status").isin("placed", "completed", "cancelled", "refunded") | ~F.col("currency").isin("USD", "EUR", "GBP", "INR")
                 keys = ["order_id"]
             elif source == "items":
-                frame = frame.withColumn("quantity_decimal", F.expr("try_cast(quantity AS DECIMAL(20,4))"))
-                frame = frame.withColumn("unit_price", F.expr("try_cast(unit_price AS DECIMAL(20,4))"))
-                invalid = F.col("order_id").isNull() | F.col("item_id").isNull() | F.col("product_id").isNull() | F.col("quantity_decimal").isNull() | (F.col("quantity_decimal") <= 0) | (F.col("quantity_decimal") != F.floor("quantity_decimal")) | F.col("unit_price").isNull() | (F.col("unit_price") < 0)
-                frame = frame.withColumn("quantity", F.col("quantity_decimal").cast("long")).drop("quantity_decimal")
+                frame = validate_item_values(frame)
+                invalid = F.col("invalid")
                 keys = ["order_id", "item_id"]
             elif source in {"customers", "customer_history"}:
                 identity = "customer_id" if source == "customers" else "customer_token"

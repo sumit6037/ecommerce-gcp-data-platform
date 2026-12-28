@@ -30,6 +30,23 @@ class SparkTests(unittest.TestCase):
         frame = self.spark.createDataFrame([(3, Decimal("0.10"))], "quantity long,unit_price decimal(20,4)")
         self.assertEqual(line_amounts(frame).first().line_total, Decimal("0.3000"))
 
+    def test_item_validation_resolves_decimal_before_dropping_it(self):
+        from commerce.spark_transforms import validate_item_values
+        frame = self.spark.createDataFrame([
+            ("o1", "valid", "p1", "3", "0.10"),
+            ("o1", "fraction", "p1", "1.5", "0.10"),
+            ("o1", "zero", "p1", "0", "0.10"),
+            ("o1", "bad", "p1", "oops", "0.10"),
+            ("o1", "negative_price", "p1", "1", "-1"),
+        ], "order_id string,item_id string,product_id string,quantity string,unit_price string")
+        result = validate_item_values(frame)
+        rows = {row.item_id: row for row in result.collect()}
+        self.assertFalse(rows["valid"].invalid)
+        self.assertEqual(rows["valid"].quantity, 3)
+        self.assertEqual(rows["valid"].unit_price, Decimal("0.1000"))
+        self.assertTrue(all(rows[key].invalid for key in ("fraction", "zero", "bad", "negative_price")))
+        self.assertNotIn("quantity_decimal", result.columns)
+
     def test_items_deduplicate_on_composite_key(self):
         from commerce.spark_transforms import deduplicate
         frame = self.spark.createDataFrame([("o1", "i1", "2026-12-01", "a", "r1"),
