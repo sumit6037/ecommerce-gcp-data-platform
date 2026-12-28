@@ -23,6 +23,18 @@ run "group_personas_remain_the_default" {
   }
 }
 
+run "airflow_can_poll_project_operations" {
+  command = plan
+  assert {
+    condition     = toset(google_project_iam_custom_role.airflow_operations.permissions) == toset(["run.operations.get"])
+    error_message = "Airflow needs project-level operation polling without additional administration permissions."
+  }
+  assert {
+    condition     = google_project_iam_member.airflow_operations.project == var.project_id
+    error_message = "Regional operation polling must be granted at project scope."
+  }
+}
+
 run "explicit_user_setup_uses_user_principals" {
   command = plan
   variables {

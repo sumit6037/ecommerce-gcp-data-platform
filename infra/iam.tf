@@ -43,6 +43,20 @@ resource "google_project_iam_member" "runtime" {
   role     = each.value.role
   member   = "serviceAccount:${google_service_account.runtime[each.value.identity].email}"
 }
+# Cloud Run long-running operations are regional project resources, outside the
+# individual job IAM policy used to authorize job execution.
+resource "google_project_iam_custom_role" "airflow_operations" {
+  project     = var.project_id
+  role_id     = "commerceAirflowOperations"
+  title       = "Commerce Airflow operation polling"
+  description = "Read Cloud Run operation completion without project-wide job administration."
+  permissions = ["run.operations.get"]
+}
+resource "google_project_iam_member" "airflow_operations" {
+  project = var.project_id
+  role    = google_project_iam_custom_role.airflow_operations.name
+  member  = "serviceAccount:${google_service_account.runtime["airflow"].email}"
+}
 resource "google_secret_manager_secret_iam_member" "runtime" {
   for_each  = local.secret_grants
   secret_id = google_secret_manager_secret.secrets[each.value.name].id

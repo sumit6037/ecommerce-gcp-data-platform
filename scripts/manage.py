@@ -216,7 +216,7 @@ def main():
             parser.error("start must be <= end")
         if args.command == "backfill":
             # Airflow 2.10 uses the DAG's max_active_runs, not a CLI option.
-            airflow_command(f"dags backfill commerce_orders --start-date {start.date()} --end-date {(end + timedelta(hours=23)).isoformat()}")
+            airflow_command(f"dags backfill commerce_orders --start-date {start.date()} --end-date {(end + timedelta(hours=23)).isoformat()} --rerun-failed-tasks")
             conf = json.dumps({"date": end.date().isoformat(), "backfill_start": start.date().isoformat()})
         else:
             conf = json.dumps({"date": end.date().isoformat(), "replay_start": start.date().isoformat()})

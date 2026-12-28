@@ -12,7 +12,7 @@ class DeploymentTests(unittest.TestCase):
              patch.object(manage, "airflow_command") as execute, patch("builtins.print"):
             manage.main()
         commands = [call.args[0] for call in execute.call_args_list]
-        self.assertEqual(commands[0], "dags backfill commerce_orders --start-date 2026-12-27 --end-date 2026-12-27T23:00:00")
+        self.assertEqual(commands[0], "dags backfill commerce_orders --start-date 2026-12-27 --end-date 2026-12-27T23:00:00 --rerun-failed-tasks")
         self.assertEqual(commands[1], "dags unpause commerce_process")
         self.assertTrue(commands[2].startswith("dags trigger commerce_process --conf "))
         self.assertIn('"backfill_start": "2026-12-27"', commands[2])

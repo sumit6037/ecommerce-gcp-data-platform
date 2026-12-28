@@ -68,6 +68,12 @@ requesting the upstream API again. The end date supplies the analytics run date;
 replay currently reconstructs all available history, a safe superset of the date range.
 To rerun a single date, use the same start and end. Never manually add a `_SUCCESS` file.
 
+If extraction fails with `run.operations.get` denied, Airflow's job-level execution
+grant is working but regional operation polling is missing. Apply the
+`google_project_iam_member.airflow_operations` Terraform resource (which also creates
+its single-permission custom role), then rerun backfill. The helper retries failed
+tasks while retaining successful task results. No image rebuild or VM restart is needed.
+
 ## Late, corrected or broken files
 
 At 06:00 UTC the daily DAG checks readiness and triggers a provisional publication even
