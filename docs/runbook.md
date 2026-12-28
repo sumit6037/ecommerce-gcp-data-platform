@@ -68,6 +68,16 @@ requesting the upstream API again. The end date supplies the analytics run date;
 replay currently reconstructs all available history, a safe superset of the date range.
 To rerun a single date, use the same start and end. Never manually add a `_SUCCESS` file.
 
+For a trial project whose CPU quota cannot run Airflow and Serverless Spark together,
+use `python3 scripts/manage.py backfill --start YYYY-MM-DD --end YYYY-MM-DD --extract-only`.
+This waits for extraction and does not queue processing. Keep Airflow running during
+extraction; stop it only for the separately submitted Spark batch. Restart it after
+the batch ends, then publish that batch's run ID through `commerce-publisher`.
+Initial file ingestion must cover the same range. Existing December 27 vault contacts
+can serve the seeded October 29–December 27 history: the raw customer snapshots supply
+the historical observations to Spark. Avoid rerunning the current vault loader after
+ingesting all snapshots, since it materializes the entire customer history in memory.
+
 If extraction fails with `run.operations.get` denied, Airflow's job-level execution
 grant is working but regional operation polling is missing. Apply the
 `google_project_iam_member.airflow_operations` Terraform resource (which also creates

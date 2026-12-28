@@ -196,10 +196,13 @@ def main():
     parser.add_argument("command", choices=["schemas", "package", "deploy", "seed", "backfill", "replay", "delete", "teardown", "analysis"])
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--skip-budget", action="store_true", help="Defer optional budget creation; project billing stays enabled")
+    parser.add_argument("--extract-only", action="store_true", help="Backfill orders without queuing Spark; useful when trial CPU quota requires stopping Airflow first")
     parser.add_argument("--start")
     parser.add_argument("--end")
     parser.add_argument("--customer-id")
     args = parser.parse_args()
+    if args.extract_only and args.command != "backfill":
+        parser.error("--extract-only requires backfill")
     if args.command == "schemas":
         print(f"Generated {len(schemas())} managed table schemas")
     elif args.command == "package":
@@ -217,6 +220,9 @@ def main():
         if args.command == "backfill":
             # Airflow 2.10 uses the DAG's max_active_runs, not a CLI option.
             airflow_command(f"dags backfill commerce_orders --start-date {start.date()} --end-date {(end + timedelta(hours=23)).isoformat()} --rerun-failed-tasks")
+            if args.extract_only:
+                print("Order extraction completed. Processing was not queued; submit Spark separately after freeing CPU quota.")
+                return
             conf = json.dumps({"date": end.date().isoformat(), "backfill_start": start.date().isoformat()})
         else:
             conf = json.dumps({"date": end.date().isoformat(), "replay_start": start.date().isoformat()})

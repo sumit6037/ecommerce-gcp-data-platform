@@ -7,6 +7,13 @@ from scripts import manage
 
 
 class DeploymentTests(unittest.TestCase):
+    def test_extraction_only_backfill_does_not_unpause_or_queue_processing(self):
+        with patch("sys.argv", ["manage.py", "backfill", "--start", "2026-10-29", "--end", "2026-12-26", "--extract-only"]), \
+             patch.object(manage, "airflow_command") as execute, patch("builtins.print"):
+            manage.main()
+        self.assertEqual(execute.call_count, 1)
+        self.assertEqual(execute.call_args.args[0], "dags backfill commerce_orders --start-date 2026-10-29 --end-date 2026-12-26T23:00:00 --rerun-failed-tasks")
+
     def test_backfill_extracts_inclusive_day_before_unpausing_and_processing(self):
         with patch("sys.argv", ["manage.py", "backfill", "--start", "2026-12-27", "--end", "2026-12-27"]), \
              patch.object(manage, "airflow_command") as execute, patch("builtins.print"):
