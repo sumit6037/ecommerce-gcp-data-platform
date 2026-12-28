@@ -8,8 +8,19 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from .core import UTC, canonical, customer_token, iso
+from .core import UTC, canonical, customer_token, digest, iso
 from .storage import store
+
+
+def staging_suffix(run_id):
+    """Keep named run identities while deriving an SQL-safe staging identifier."""
+    if isinstance(run_id, str) and re.fullmatch(r"[a-f0-9]{24,64}", run_id):
+        return run_id
+    if not isinstance(run_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", run_id):
+        raise ValueError("invalid run identifier")
+    # Preserve existing Airflow staging names; hash other names without collisions
+    # from substitutions such as treating a-b and a_b as the same identifier.
+    return digest(run_id.encode())[:24]
 
 
 class Warehouse:
@@ -76,12 +87,11 @@ class Warehouse:
             raise RuntimeError("use local-demo for the dependency-free reference pipeline")
         from google.cloud import bigquery
         run_id = manifest["run_id"]
-        if not re.fullmatch(r"[a-f0-9]{24,64}", run_id):
-            raise ValueError("invalid run identifier")
+        suffix = staging_suffix(run_id)
         staging = {}
         for table in ("orders", "items", "customer_observations", "product_observations"):
             paths = manifest["tables"].get(table, [])
-            name = f"{self.project}.staging.{table}_{run_id}"
+            name = f"{self.project}.staging.{table}_{suffix}"
             config = bigquery.LoadJobConfig(source_format=bigquery.SourceFormat.PARQUET,
                                            write_disposition="WRITE_TRUNCATE")
             if not paths:
