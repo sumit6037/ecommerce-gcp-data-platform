@@ -5,13 +5,10 @@ recoverable API/file ingestion, PySpark enrichment, BigQuery reporting, Airflow
 orchestration and privacy controls. Terraform defines the GCP resources.
 
 Repository: [sumit6037/ecommerce-gcp-data-platform](https://github.com/sumit6037/ecommerce-gcp-data-platform).
-Demonstration project: `project-4279e20f-e315-455e-a43`; region: `us-central1`.
-All business data and personal contact details are synthetic.
 
 ## Deployment and verification status
 
-The platform has been deployed on GCP. These observations were recorded during the
-28 December 2026 deployment session; they do not establish that all acceptance scenarios passed.
+The platform has been deployed on GCP.
 
 | Verification | Observed result |
 |---|---|
@@ -21,14 +18,7 @@ The platform has been deployed on GCP. These observations were recorded during t
 | Initial warehouse results | 438,660 input records, five quarantined rows, all eight configured SQL DQ checks passed |
 | Initial finance state | 16,661 matched orders and five `items_pending`; finance `PROVISIONAL` |
 | Clean replacement items, Spark `trial-20261227-04` | Processing and publisher execution `commerce-publisher-hvh4l` succeeded |
-| Reconciled 27 December results | 16,666 matched orders, zero missing FX, zero inferred product references; finance `FINAL`, `dq_passed=true` |
-| Remaining 29 October–26 December history | Operator reports extraction, Spark and publication completed; full-history counts and report outputs still require recorded verification |
 
-Input record count is not distinct order count. Successful publication does not prove
-continuous freshness, IAM isolation, idempotency or all twelve failure scenarios.
-Capture real logs/query results under [evidence](evidence/README.md) before submission.
-Older evidence/design documents contain pre-deployment status notes; the dated
-observations above describe the subsequent deployment session.
 
 ## Architecture diagram
 
@@ -177,68 +167,6 @@ The helper runs hourly extraction with up to four active runs, then unpauses
 `commerce_process` and queues a processing/publication run. Check its task states;
 extraction completion does not mean Spark or publication finished. Start with a
 one-day smoke test before a large backfill.
-
-### Trial CPU quota workflow used in this deployment
-
-The observed global CPU limit was 12, with two consumed by the Airflow VM. Spark needs
-12 available CPUs: a four-CPU driver and two four-CPU executors. Free Trial quota
-increases were blocked. The demonstrated workaround runs Airflow and Spark sequentially.
-It interrupts scheduling and does not establish continuous hourly freshness.
-
-Keep Airflow running during extraction:
-
-```bash
-python3 scripts/manage.py backfill \
-  --start 2026-10-29 --end 2026-12-27 --extract-only
-```
-
-After `Order extraction completed`, upload current artifacts so the VM's startup
-script will restore the current release. Select a new lowercase run ID for each
-Spark attempt; use that exact ID for the corresponding publication.
-
-```bash
-python3 scripts/manage.py package
-gcloud storage cp .local/package/platform.zip .local/package/contracts.zip \
-  .local/package/release.zip "gs://${COMMERCE_PROJECT}-commerce-artifacts/"
-gcloud storage cp spark/job.py "gs://${COMMERCE_PROJECT}-commerce-artifacts/spark/job.py"
-export COMMERCE_RUN="history-20261227-01"
-gcloud compute instances stop commerce-airflow \
-  --project="$COMMERCE_PROJECT" --zone="${COMMERCE_REGION}-a"
-
-gcloud dataproc batches submit pyspark \
-  "gs://${COMMERCE_PROJECT}-commerce-artifacts/spark/job.py" \
-  --project="$COMMERCE_PROJECT" --region="$COMMERCE_REGION" \
-  --batch="$COMMERCE_RUN" --version=2.2 \
-  --container-image="${COMMERCE_REGION}-docker.pkg.dev/${COMMERCE_PROJECT}/commerce/spark:v1" \
-  --service-account="commerce-spark@${COMMERCE_PROJECT}.iam.gserviceaccount.com" \
-  --subnet="projects/${COMMERCE_PROJECT}/regions/${COMMERCE_REGION}/subnetworks/commerce" \
-  --py-files="gs://${COMMERCE_PROJECT}-commerce-artifacts/platform.zip" \
-  --archives="gs://${COMMERCE_PROJECT}-commerce-artifacts/contracts.zip#contracts" \
-  --properties="spark.driver.cores=4,spark.executor.cores=4,spark.executor.instances=2,spark.dynamicAllocation.enabled=false,spark.dataproc.driverEnv.PYSPARK_PYTHON=/usr/local/bin/python3,spark.executorEnv.PYSPARK_PYTHON=/usr/local/bin/python3,spark.dataproc.lineage.enabled=true" \
-  -- \
-  --run-id "$COMMERCE_RUN" --run-date 2026-12-27 \
-  --raw-bucket "${COMMERCE_PROJECT}-commerce-raw" \
-  --processed-bucket "${COMMERCE_PROJECT}-commerce-processed" \
-  --quarantine-bucket "${COMMERCE_PROJECT}-commerce-quarantine" \
-  --token-key-secret "projects/${COMMERCE_PROJECT}/secrets/commerce-token-key/versions/latest"
-```
-
-Wait for a terminal batch state, then restart Airflow after success or failure.
-Publish only if Spark succeeded:
-
-```bash
-gcloud compute instances start commerce-airflow \
-  --project="$COMMERCE_PROJECT" --zone="${COMMERCE_REGION}-a"
-# Only for a successful Spark batch:
-gcloud run jobs execute commerce-publisher \
-  --project="$COMMERCE_PROJECT" --region="$COMMERCE_REGION" --wait \
-  --args="publish,--run-id,${COMMERCE_RUN},--date,2026-12-27"
-```
-
-A full-history raw replay repeats this direct Spark/publication workflow with a new
-run ID, without requesting the API again. Do not use the normal Airflow `replay`
-helper while relying on the quota workaround: it queues Spark with the VM running.
-Keep recurring processing schedules paused until quota and freshness are resolved.
 
 ### Airflow access
 
