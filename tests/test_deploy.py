@@ -7,6 +7,23 @@ from scripts import manage
 
 
 class DeploymentTests(unittest.TestCase):
+    def test_backfill_extracts_inclusive_day_before_unpausing_and_processing(self):
+        with patch("sys.argv", ["manage.py", "backfill", "--start", "2026-12-27", "--end", "2026-12-27"]), \
+             patch.object(manage, "airflow_command") as execute, patch("builtins.print"):
+            manage.main()
+        commands = [call.args[0] for call in execute.call_args_list]
+        self.assertEqual(commands[0], "dags backfill commerce_orders --start-date 2026-12-27 --end-date 2026-12-27T23:00:00")
+        self.assertEqual(commands[1], "dags unpause commerce_process")
+        self.assertTrue(commands[2].startswith("dags trigger commerce_process --conf "))
+        self.assertIn('"backfill_start": "2026-12-27"', commands[2])
+
+    def test_failed_extraction_does_not_trigger_processing(self):
+        with patch("sys.argv", ["manage.py", "backfill", "--start", "2026-12-27", "--end", "2026-12-27"]), \
+             patch.object(manage, "airflow_command", side_effect=subprocess.CalledProcessError(1, "airflow")) as execute:
+            with self.assertRaises(subprocess.CalledProcessError):
+                manage.main()
+        self.assertEqual(execute.call_count, 1)
+
     def commands(self, apply, skip_budget):
         configuration = {"project_id": "test-commerce", "region": "us-central1", "image_tag": "v1"}
         with patch.object(manage, "settings", return_value=configuration), \

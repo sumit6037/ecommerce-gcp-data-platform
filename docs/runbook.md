@@ -28,11 +28,14 @@ sudo docker compose -f airflow/compose.yaml exec scheduler python -m scripts.boo
 
 6. Execute the vault job once: `gcloud run jobs execute commerce-vault --region REGION
    --project PROJECT --wait --args=vault,--date,YYYY-MM-DD`.
-7. Unpause `commerce_orders`, `commerce_daily_files`, `commerce_weekly_products`,
+7. Backfill one seeded date first using the management command below. It extracts all
+   24 hourly windows, unpauses `commerce_process`, and queues one processing run.
+   Wait for that run's Spark and BigQuery tasks to succeed, then backfill the remaining
+   seeded range. Check the Cloud Monitoring dashboard, `ops.runs`, `ops.dq_results`
+   and partition statuses. The orders DAG can remain paused during CLI backfill.
+8. Unpause `commerce_orders`, `commerce_daily_files`, `commerce_weekly_products`,
    `commerce_late_files`, `commerce_observability` and `commerce_process` in the UI. `commerce_process` is
    triggered by upstream readiness, not a clock schedule.
-8. Backfill the seeded date range using the management command below. Check the Cloud
-   Monitoring dashboard, `ops.runs`, `ops.dq_results` and partition statuses.
 
 The admin password is in Secret Manager (`commerce-airflow-password`), not the repository.
 VM startup logs are available in the serial console. Initial seeding and backfills are

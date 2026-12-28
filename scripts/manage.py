@@ -215,12 +215,15 @@ def main():
         if start > end:
             parser.error("start must be <= end")
         if args.command == "backfill":
-            airflow_command(f"dags backfill commerce_orders --start-date {start.date()} --end-date {(end + timedelta(hours=23)).isoformat()} --max-active-runs 4")
+            # Airflow 2.10 uses the DAG's max_active_runs, not a CLI option.
+            airflow_command(f"dags backfill commerce_orders --start-date {start.date()} --end-date {(end + timedelta(hours=23)).isoformat()}")
             conf = json.dumps({"date": end.date().isoformat(), "backfill_start": start.date().isoformat()})
-            airflow_command("dags trigger commerce_process --conf '" + conf + "'")
         else:
             conf = json.dumps({"date": end.date().isoformat(), "replay_start": start.date().isoformat()})
-            airflow_command("dags trigger commerce_process --conf '" + conf + "'")
+        # A manually triggered run of a paused DAG stays queued.
+        airflow_command("dags unpause commerce_process")
+        airflow_command("dags trigger commerce_process --conf '" + conf + "'")
+        print("Processing queued. Check commerce_process in Airflow for Spark and BigQuery completion.")
     elif args.command == "delete":
         if not args.customer_id or not re.fullmatch(r"CUST-\d+", args.customer_id):
             parser.error("--customer-id CUST-N required")
