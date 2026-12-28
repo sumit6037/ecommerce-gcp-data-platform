@@ -166,37 +166,6 @@ billing account and matching currency/amount, then plan/apply without the skip f
 Budget alerts are notifications, not spending caps. Disabling an existing managed
 budget plans its removal.
 
-### Seed and ingest initial files
-
-```bash
-python3 scripts/manage.py seed
-```
-
-Defaults generate 1,000,000 orders over 60 days, at least 200,000 synthetic customers
-and at least 5,000 products. Retries do not require reseeding.
-
-First ingest the latest snapshot and load the vault, then ingest older snapshots.
-The current vault loader collects all available customer observations in memory;
-do not run it over all snapshots without the bounded-memory improvement noted below.
-
-```bash
-gcloud compute ssh commerce-airflow \
-  --project="$COMMERCE_PROJECT" --zone="${COMMERCE_REGION}-a" --tunnel-through-iap \
-  --command="cd /opt/commerce && sudo docker compose -f airflow/compose.yaml exec -T scheduler python -m scripts.bootstrap_history --start 2026-12-27 --end 2026-12-27"
-
-gcloud run jobs execute commerce-vault \
-  --project="$COMMERCE_PROJECT" --region="$COMMERCE_REGION" --wait \
-  --args=vault,--date,2026-12-27
-
-gcloud compute ssh commerce-airflow \
-  --project="$COMMERCE_PROJECT" --zone="${COMMERCE_REGION}-a" --tunnel-through-iap \
-  --command="cd /opt/commerce && sudo docker compose -f airflow/compose.yaml exec -T scheduler python -m scripts.bootstrap_history --start 2026-10-29 --end 2026-12-26"
-```
-
-Cloud Shell's clone and `/opt/commerce` on the VM are separate filesystems. Airflow
-Docker Compose commands run on the VM. Bootstrap ingests only committed file drops
-and can be repeated after interruption. Seeded malformed item rows can leave finance
-provisional even when the general DQ gate passes; see [runbook](docs/runbook.md).
 
 ### Standard backfill with sufficient quota
 
@@ -375,42 +344,6 @@ during publication. Views have no independent physical partitions or clustering.
   attached credentials; no service-account keys are required. TLS and Google-managed
   encryption are used; CMEK is not enabled.
 
-## Known limitations and remaining acceptance work
-
-1. **Continuous freshness on the trial is unresolved.** Stopping Airflow for Spark
-   enables historical loading but does not satisfy the 24x7 one-hour operations SLO.
-   The standard DAG does not disable dynamic allocation; the manual command does.
-2. **Configurable processing lookback is missing.** Spark scans all available raw
-   history and rewrites changed output partitions. Indexed reads and a configurable
-   correction/lookback policy are needed to meet that requirement efficiently.
-3. **Vault archival needs bounded memory.** The current loader materializes all
-   customer observations. Archive full tokenized non-PII history safely before raw
-   snapshots expire; the demonstrated latest-day vault load alone does not preserve
-   all historical observations. Raw retention follows object age, not path dates.
-4. **The pre-publication DQ gate needs extension.** Eight checks cover uniqueness,
-   required fields, ranges, freshness, volume and deleted customers. Reconciliation
-   controls finance status, but explicit referential-integrity/reconciliation gates
-   and their failure tests remain work relative to the PDF.
-5. **Live scenario evidence is incomplete.** Full-history report validation, parallel
-   baseline comparison, idempotency/concurrency, API chaos, schema drift, separate
-   personas, consent, deletion and alert delivery still require recorded proof.
-6. **Source simulation has boundaries.** Full lifecycle changes through the required
-   30-day range and an on-demand missing-FX control need completion/verification.
-   API chaos sequences are process-local across replicas.
-7. **Deletion and retention need operational care.** Pause ingestion/sources and run a
-   verification sweep; automated handling of in-flight uploads needs hardening.
-   BigQuery time travel is 48 hours, with additional provider fail-safe retention.
-   HMAC key rotation needs token migration, not just a new secret version.
-8. **Production durability/performance is limited.** Airflow metadata backup/HA,
-   renewable leases, stronger fingerprints and broader benchmarks remain work.
-9. **Budget and recovery evidence are outstanding.** Budget automation was deferred;
-   current actual billing totals and sub-20-minute recovery timing are not verified.
-10. **Lineage needs verification.** Run IDs are carried through data and native Spark
-    lineage is enabled. Successful batches also logged OpenLineage event errors;
-    verify catalog edges and mart-to-source traces before claiming full coverage.
-
-See [runbook](docs/runbook.md), [analysis source](docs/analysis.md),
-[analysis PDF](docs/analysis.pdf) and [additional limitations](docs/limitations.md).
 
 ## Changes at 100x scale
 
@@ -451,32 +384,6 @@ On Windows use `py`/`py -3.11` and `.venv\Scripts\Activate.ps1`. Alternatively u
 Spark evidence. GitHub Actions runs Python/Spark and Terraform checks: inspect the
 latest workflow for the submitted commit rather than assuming all commits passed.
 
-## Actual GCP spend
-
-The last shared credit screenshot during the 28 December 2026 deployment session
-provides this historical observation:
-
-| Item | Amount |
-|---|---:|
-| Original trial credit | INR 27,732.38 |
-| Remaining credit in last shared screenshot | INR 27,695.40 |
-| Difference: trial credit consumed at that observation | **INR 36.98** |
-| Current project gross cost / net payable | **Not yet verified from a billing report** |
-
-INR 36.98 is a credit-balance difference, not a verified project cost breakdown or
-final spend. Later Spark batches, builds and full-history loading happened after that
-screenshot. No current total or cash charge is inferred. The example INR 1,000 and
-default USD 50 budgets are alert thresholds, not actual spend.
-
-Before submission, update this section with a project-filtered billing report/export:
-usage date range, retrieval timestamp, currency, cost before credits, applied credits
-and net total. Save a redacted capture in `evidence/`. Do not publish payment details,
-billing account identifiers or credentials.
-
-Main cost drivers are Dataproc, the Airflow VM/disk, GCS storage/operations, BigQuery,
-Cloud Run and Cloud Build. Stop unnecessary schedules/VM runtime outside demos.
-Persistent disks and storage can still incur charges while the VM is stopped.
-Keep required budget alerts and monitoring configured.
 
 ## Teardown and submission
 
