@@ -74,6 +74,19 @@ Terraform >=1.6, Python, and real analyst/support/engineer Google Groups. The de
 identity needs permissions to create the resources and configure the billing budget.
 Runtime identities do not receive Owner or Editor. Budget alerts do not cap spending.
 
+If Cloud Shell's `terraform` command only prints installation instructions, install the
+CI-pinned binary in your persistent home directory:
+
+```bash
+python3 scripts/install_terraform.py
+```
+
+The installer downloads an official HashiCorp release and verifies its published SHA-256
+checksum before installing. `scripts/manage.py` discovers this binary automatically and
+rejects installation placeholders even when they return exit code zero. You do not need
+sudo, apt repository changes, or a shell restart. For direct Terraform commands, use
+`$HOME/.local/bin/terraform` or prepend `$HOME/.local/bin` to PATH.
+
 ```powershell
 gcloud auth login
 gcloud auth application-default login

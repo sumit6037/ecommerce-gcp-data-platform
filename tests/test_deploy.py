@@ -1,4 +1,5 @@
 import unittest
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -36,3 +37,26 @@ class DeploymentTests(unittest.TestCase):
         applies = [c for c in commands if c[:3] == ("terraform", "-chdir=infra", "apply")]
         self.assertIn("-target=google_billing_budget.platform", applies[0])
         self.assertFalse(any("-var=enable_budget=false" in c for c in commands))
+
+    def test_cloud_shell_stub_with_zero_exit_code_stops_before_init(self):
+        stub = subprocess.CompletedProcess([], 0, stdout="Follow the instructions to install terraform", stderr="")
+        with patch.object(manage, "terraform_candidates", return_value=["/stub/terraform"]), \
+             patch.object(manage.subprocess, "run", return_value=stub) as execute:
+            with self.assertRaisesRegex(SystemExit, "scripts/install_terraform.py"):
+                manage.run("terraform", "-chdir=infra", "init")
+            self.assertEqual(execute.call_count, 1)
+            self.assertEqual(execute.call_args.args[0], ["/stub/terraform", "version", "-json"])
+
+    def test_real_binary_is_selected_after_a_stub(self):
+        stub = subprocess.CompletedProcess([], 0, stdout="Install Terraform", stderr="")
+        real = subprocess.CompletedProcess([], 0, stdout='{"terraform_version":"1.17.3"}', stderr="")
+        with patch.object(manage, "terraform_candidates", return_value=["/stub", "/real"]), \
+             patch.object(manage.subprocess, "run", side_effect=[stub, real]):
+            self.assertEqual(manage.find_terraform(), "/real")
+
+    def test_unsupported_old_terraform_is_rejected(self):
+        old = subprocess.CompletedProcess([], 0, stdout='{"terraform_version":"1.5.7"}', stderr="")
+        with patch.object(manage, "terraform_candidates", return_value=["/old"]), \
+             patch.object(manage.subprocess, "run", return_value=old):
+            with self.assertRaisesRegex(SystemExit, "working Terraform >=1.6"):
+                manage.find_terraform()

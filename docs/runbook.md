@@ -3,6 +3,10 @@
 Run commands from the repository root. Use the project and region in your private
 `infra/terraform.tfvars`. The Python management script works on Windows and Linux.
 
+If Terraform only prints installation instructions in Cloud Shell, run
+`python3 scripts/install_terraform.py`, then repeat the original management command.
+The binary persists under `~/.local/bin` and is discovered without changing PATH.
+
 ## First deployment and initial data
 
 1. Authenticate gcloud and Application Default Credentials with your personal project.

@@ -17,8 +17,30 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
+def terraform_candidates():
+    name = "terraform.exe" if os.name == "nt" else "terraform"
+    paths = [Path.home() / ".local/bin" / name, ROOT / ".local/tools" / name]
+    discovered = shutil.which("terraform")
+    return list(dict.fromkeys([str(p) for p in paths if p.is_file()] + ([discovered] if discovered else [])))
+
+
+def find_terraform():
+    for executable in terraform_candidates():
+        try:
+            result = subprocess.run([executable, "version", "-json"], cwd=ROOT, capture_output=True,
+                                    text=True, timeout=20, check=False)
+            metadata = json.loads(result.stdout)
+            version = re.match(r"^(\d+)\.(\d+)\.(\d+)", metadata["terraform_version"])
+            if result.returncode == 0 and version and tuple(map(int, version.groups())) >= (1, 6, 0):
+                return executable
+        except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+            continue
+    raise SystemExit("A working Terraform >=1.6 was not found. Cloud Shell may expose an installation stub. "
+                     "Run: python3 scripts/install_terraform.py\nThen rerun your deployment command.")
+
+
 def run(*args, capture=False):
-    executable = shutil.which(str(args[0]))
+    executable = find_terraform() if str(args[0]) == "terraform" else shutil.which(str(args[0]))
     if not executable:
         raise SystemExit(f"Required tool is not installed: {args[0]}")
     result = subprocess.run([executable, *map(str, args[1:])], cwd=ROOT, check=True,
