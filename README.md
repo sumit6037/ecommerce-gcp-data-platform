@@ -273,6 +273,21 @@ during publication. Views have no independent physical partitions or clustering.
   encryption are used; CMEK is not enabled.
 
 
+## Live acceptance scenarios
+
+The twelve section-9 scenarios have an operator-assisted runner:
+
+```bash
+python3 scripts/scenarios.py list
+```
+
+Follow [docs/scenarios.md](docs/scenarios.md) for setup, fixture preparation,
+checkpoint processing, assertions and evidence capture. Results are recorded in
+`evidence/cloud/SESSION/`; credentials and private checkpoint state are excluded
+from Git. See [evidence/README.md](evidence/README.md) for acceptance status.
+Implemented checks are not cloud pass claims: actual alert delivery, automatic
+cutoff/late-file recovery and post-deletion replay still require live evidence.
+
 ## Changes at 100x scale
 
 At approximately 100 million orders and proportionally larger snapshots:

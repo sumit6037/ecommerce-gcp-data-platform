@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import uuid
+import time
 from datetime import datetime, timedelta
 
 from .core import UTC, canonical, configure_logging, customer_token, latest
@@ -63,11 +64,20 @@ def main():
     parser.add_argument("--source", default=os.getenv("SOURCE", "all"))
     parser.add_argument("--run-id", default=os.getenv("RUN_ID"))
     parser.add_argument("--customer-id")
+    parser.add_argument("--publication-hold-seconds", type=int, default=0,
+                        help="Acceptance test: hold the publication lease before writing (0-300 seconds)")
     parser.add_argument("--correction", action="store_true")
     parser.add_argument("--drift", choices=["none", "additive", "breaking"], default="none")
     parser.add_argument("--malformed-rate", type=float, default=.0005)
     parser.add_argument("--revision", default=os.getenv("EXTRACTION_REVISION", "v1"))
+    parser.add_argument("--hours", type=int, default=1)
+    parser.add_argument("--page-size", type=int, default=int(os.getenv("PAGE_SIZE", "500")))
+    parser.add_argument("--kill-after-page", type=int, default=int(os.getenv("KILL_AFTER_PAGE", "0")))
     args = parser.parse_args()
+    if not 0 <= args.publication_hold_seconds <= 300 or (args.publication_hold_seconds and args.command != "publish"):
+        parser.error("--publication-hold-seconds requires publish and a value from 0 to 300")
+    if not 1 <= args.hours <= 24 or not 1 <= args.page_size <= 5000 or args.kill_after_page < 0:
+        parser.error("--hours must be 1-24, --page-size 1-5000, --kill-after-page nonnegative")
     if args.run_id:
         os.environ["RUN_ID"] = args.run_id
     os.environ["SERVICE"] = "job-" + args.command
@@ -104,7 +114,8 @@ def main():
     elif args.command == "extract":
         if not args.date:
             parser.error("extract requires --date (Airflow logical date)")
-        extract(args.date, revision=args.revision, kill_after=int(os.getenv("KILL_AFTER_PAGE", "0")) or None)
+        os.environ["PAGE_SIZE"] = str(args.page_size)
+        extract(args.date, hours=args.hours, revision=args.revision, kill_after=args.kill_after_page or None)
     elif args.command == "release":
         from .sources import release_pending
         release_pending()
@@ -120,6 +131,9 @@ def main():
         if marker["sha256"] != digest(canonical(manifest)):
             raise ValueError("processed manifest checksum mismatch")
         with Coordinator().lease("warehouse-publication", 3600):
+            if args.publication_hold_seconds:
+                logging.info("acceptance publication lease acquired; holding seconds=%s", args.publication_hold_seconds)
+                time.sleep(args.publication_hold_seconds)
             warehouse = Warehouse()
             warehouse.record_run(args.run_id, day, "PUBLISHING")
             try:

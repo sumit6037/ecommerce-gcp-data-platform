@@ -6,10 +6,12 @@ import hmac
 import json
 import logging
 import os
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 UTC = timezone.utc
+RUN_CONTEXT = ContextVar("commerce_run_id", default="")
 STATUSES = {"placed", "completed", "cancelled", "refunded"}
 CURRENCIES = {"USD", "EUR", "GBP", "INR"}
 
@@ -132,7 +134,7 @@ def point_in_time(versions: list[dict], at: str) -> dict | None:
 class JsonFormatter(logging.Formatter):
     def format(self, record):
         return json.dumps({"severity": record.levelname, "message": record.getMessage(),
-                           "service": os.getenv("SERVICE", "cli"), "run_id": getattr(record, "run_id", os.getenv("RUN_ID", "")),
+                           "service": os.getenv("SERVICE", "cli"), "run_id": getattr(record, "run_id", RUN_CONTEXT.get() or os.getenv("RUN_ID", "")),
                            "airflow_run_id": os.getenv("AIRFLOW_RUN_ID", ""),
                            "exception": self.formatException(record.exc_info) if record.exc_info else None})
 

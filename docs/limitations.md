@@ -5,8 +5,17 @@ assessment has passed. No cloud project credentials were supplied during coding,
 gcloud, Docker, Java and Spark were unavailable in the working environment. Terraform
 has since been validated using a checksum-verified portable binary; Python/Spark CI passed.
 
-- Terraform configuration passes provider validation. Container builds, GCP resource
-  creation, DAG imports and BigQuery queries still need a real deployment check.
+- The user has supplied successful cloud deployment, container-build, DAG-import,
+  Spark and BigQuery publication results, including one million distinct orders
+  across sixty days. These baseline results do not verify all twelve live scenarios.
+  The operator-assisted runner and required supplementary evidence are documented
+  in `docs/scenarios.md`; new checkpoints remain pending until executed in GCP.
+- The current trial project has twelve CPUs total and a two-CPU Airflow VM. Its
+  Serverless Spark workload needs twelve CPUs, so the demonstrated trial workflow
+  stops Airflow during processing. Automatic cutoff/late-file recovery and continuous
+  hourly freshness are not demonstrated by that workflow. The PDF also permits an
+  ephemeral Dataproc cluster, but this repository's current processing DAG uses
+  Serverless; a smaller-cluster execution mode would require implementation and testing.
 - Core tests and the small local demonstration exercise shared logic. The local reference
   processing code does not emulate every Spark/BigQuery feature or SCD2 reporting query.
 - Available raw history is scanned for correctness. Large historical snapshot scans and

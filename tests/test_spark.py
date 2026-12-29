@@ -53,3 +53,36 @@ class SparkTests(unittest.TestCase):
                                             ("o1", "i2", "2026-12-01", "a", "r1")],
                                            ["order_id", "item_id", "updated_at", "record_hash", "source_run_id"])
         self.assertEqual(deduplicate(frame, ["order_id", "item_id"]).count(), 2)
+
+    def test_controlled_csv_malformed_fractions_match_acceptance_inputs(self):
+        import os
+        import shutil
+        import uuid
+        from pathlib import Path
+        from unittest.mock import patch
+        from pyspark.sql import functions as F
+        from commerce.sources import write_batch
+        from commerce.storage import store
+        from commerce.spark_transforms import validate_item_values
+        root = Path(".local/tests").resolve() / uuid.uuid4().hex
+        root.mkdir(parents=True)
+        try:
+            with patch.dict(os.environ, {"LOCAL_ROOT": str(root)}):
+                landing = store("landing")
+                for bad in (5, 500):
+                    rows = [{"order_id": "o1", "item_id": str(n), "product_id": "p1",
+                             "quantity": "not-a-number" if n < bad else "1", "unit_price": "0",
+                             "updated_at": "2026-12-01T00:00:00Z"} for n in range(10000)]
+                    prefix = f"items/{bad}"
+                    write_batch(landing, prefix, rows, "items", fmt="csv")
+                    key = next(k for k in landing.list(prefix) if k.endswith(".csv"))
+                    frame = self.spark.read.schema("order_id string,item_id string,product_id string,quantity string,unit_price string,updated_at string,_corrupt_record string").option("header", True).csv(str(landing.path(key)))
+                    frame = validate_item_values(frame).withColumn("invalid", F.col("invalid") | F.col("_corrupt_record").isNotNull()).cache()
+                    try:
+                        self.assertEqual(frame.count(), 10000)
+                        self.assertEqual(frame.filter("invalid").count(), bad)
+                    finally:
+                        frame.unpersist(blocking=True)
+        finally:
+            assert root.is_relative_to(Path(".local/tests").resolve())
+            shutil.rmtree(root)

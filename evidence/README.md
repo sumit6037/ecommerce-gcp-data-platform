@@ -1,8 +1,17 @@
 # Acceptance evidence
 
-Cloud scenarios are **NOT EXECUTED** in this coding environment. This directory is the
-place to add genuine logs, query results and screenshots after deployment. The local
-test report is recorded separately and does not establish cloud IAM or service-level compliance.
+The baseline deployment has been exercised in the user's GCP project, including
+million-order history publication and quarantine recovery. The twelve exact
+acceptance scenarios below are **not yet verified as a complete suite**.
+
+The runnable operator-assisted suite is [scripts/scenarios.py](../scripts/scenarios.py).
+Follow [the scenario runbook](../docs/scenarios.md) for setup, each scenario's phases,
+trial-quota limits, rejected-fixture retirement, identity prerequisites and evidence
+review. Run `python3 scripts/scenarios.py list` to list all twelve cases.
+
+Live checkpoint JSON is written under `evidence/cloud/SESSION/scenario-NN/`;
+private checkpoint state stays under ignored `evidence/private/SESSION/`. The local
+test report does not establish cloud IAM, alert delivery or service-level compliance.
 
 | # | Scenario | Evidence to capture | Status |
 |---|---|---|---|

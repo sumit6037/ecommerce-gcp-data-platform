@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 from .coordination import Coordinator
-from .core import canonical, digest, run_key, window
+from .core import RUN_CONTEXT, canonical, digest, run_key, window
 from .secrets import secret
 from .storage import committed, publish, store
 
@@ -61,7 +61,7 @@ def request_page(url, token, limiter, attempts=7, sleep=time.sleep, opener=urlli
 def extract(logical_date: str, hours=1, revision="v1", fetch=None, kill_after=None):
     start, end = window(logical_date, hours)
     run_id = run_key("orders", start, end, revision)
-    os.environ["RUN_ID"] = run_id
+    RUN_CONTEXT.set(run_id)
     prefix = f"orders/start={start}/run={run_id}"
     storage = store("raw")
     coordinator = Coordinator()
@@ -103,5 +103,5 @@ def extract(logical_date: str, hours=1, revision="v1", fetch=None, kill_after=No
                            "start": start, "end": end, "row_count": row_count, "pages": page,
                            "columns": ["order_id", "customer_id", "order_status", "order_total", "currency",
                                        "created_at", "updated_at"], "format": "api-json"})
-        logging.info("extraction published run_id=%s pages=%s rows=%s", run_id, page, row_count)
+        logging.info("extraction published run_id=%s pages=%s rows=%s", run_id, page, row_count, extra={"run_id": run_id})
         return manifest

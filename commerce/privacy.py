@@ -121,7 +121,9 @@ def delete_customer(customer_id):
         evidence["completed_at"] = iso(datetime.now(UTC))
         store("ops").put(f"deletions/{request_id}.json", canonical(evidence))
         if not warehouse.local:
-            warehouse.bq.insert_rows_json(f"{warehouse.project}.ops.deletion_evidence", [{
+            errors = warehouse.bq.insert_rows_json(f"{warehouse.project}.ops.deletion_evidence", [{
                 "request_id": request_id, "customer_token": token, "requested_at": started,
                 "completed_at": evidence["completed_at"], "evidence_json": json.dumps(evidence)}])
+            if errors:
+                raise RuntimeError("deletion completed but BigQuery evidence write failed; inspect ops deletion evidence")
         return evidence
