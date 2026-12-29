@@ -22,6 +22,10 @@ def cloud_extraction(suite, logical_date, revision, interrupted=False):
     start, end = window(logical_date, 24)
     identity = run_key("orders", start, end, revision)
     prefix = f"orders/start={start}/run={identity}"
+    if not interrupted:
+        existing = committed(store("raw"), prefix, verify_objects=False)
+        if existing:
+            return existing
     args = f"extract,--date,{logical_date},--hours,24,--page-size,225,--revision,{revision},--kill-after-page,{50 if interrupted else 0}"
     result = subprocess.run(["gcloud", "run", "jobs", "execute", "commerce-extractor", "--project", suite.project,
                              "--region", suite.region, "--wait", "--args=" + args], capture_output=True, text=True)
@@ -31,10 +35,70 @@ def cloud_extraction(suite, logical_date, revision, interrupted=False):
                 "unpublished": not store("raw").exists(prefix + "/_SUCCESS")}
     if result.returncode:
         raise RuntimeError("Deployed extractor failed; inspect its execution logs before continuing")
-    manifest = committed(store("raw"), prefix)
+    # content_summary verifies each page once while reading it. Avoid downloading
+    # every page here and then downloading the same objects a second time.
+    manifest = committed(store("raw"), prefix, verify_objects=False)
     if not manifest:
         raise RuntimeError("Extractor job completed without a valid committed manifest")
     return manifest
+
+
+def summarize_extraction(suite, manifest, label):
+    from .acceptance import content_summary
+    state_path = suite.private / "scenario-01.json"
+    state = suite.state(1) if state_path.exists() else {}
+    manifest_hash = digest(canonical(manifest))
+    saved = state.get(label)
+    if saved and saved["manifest_sha256"] == manifest_hash:
+        return saved["summary"]
+    reader = None
+    if suite.options.get("download_transport", "sdk") == "gcloud":
+        def reader(key):
+            # Raw responses stay in memory; never put PII in an evidence cache.
+            result = subprocess.run(["gcloud", "storage", "cat", f"gs://{suite.project}-commerce-raw/{key}"],
+                                    capture_output=True, check=True, timeout=90)
+            return result.stdout
+    summary = content_summary(manifest, reader=reader)
+    state[label] = {"manifest_sha256": manifest_hash, "summary": summary}
+    suite.save_state(1, state)
+    return summary
+
+
+def resume_extraction_evidence(suite, logical_date, revision):
+    from .acceptance import Blocked, check
+    from .core import run_key, timestamp, window
+    start, end = window(logical_date, 24)
+    identity = run_key("orders", start, end, revision)
+    state_path = suite.private / "scenario-01.json"
+    state = suite.state(1) if state_path.exists() else {}
+    if "partial" not in state:
+        # Older runner versions did not save the partial checkpoint. Recover
+        # genuine cloud evidence, never synthesize a successful crash test.
+        logs = command_json("gcloud", "logging", "read",
+            'resource.type="cloud_run_job" AND resource.labels.job_name="commerce-extractor" AND jsonPayload.run_id="' + identity + '" AND jsonPayload.exception:"injected extractor interruption after page 50"',
+            "--project", suite.project, "--order", "asc", "--limit", "10")
+        if not logs:
+            raise Blocked("No saved partial checkpoint or matching page-50 cloud failure log exists. Use a new session for the full test.")
+        blob = store("raw").bucket.blob(f"orders/start={start}/run={identity}/_SUCCESS")
+        blob.reload(timeout=20, retry=None)
+        failed_at = timestamp(logs[0]["timestamp"])
+        if not blob.time_created or blob.time_created <= failed_at:
+            raise Blocked("Cannot prove the success marker was created after the page-50 failure.")
+        state["partial"] = {"failed": True, "page_objects": 50, "unpublished": True,
+                            "provenance": "page-50 failure log and later GCS marker creation",
+                            "failed_at": str(failed_at), "marker_created_at": str(blob.time_created)}
+        suite.save_state(1, state)
+    partial = state["partial"]
+    recovered = summarize_extraction(suite, cloud_extraction(suite, logical_date, revision), "recovered")
+    clean = summarize_extraction(suite, cloud_extraction(suite, logical_date, f"scn-{suite.session}-clean"), "clean")
+    return [check("cloud_run_job_failed", partial["failed"]),
+            check("interrupted_at_page_50", partial["page_objects"], 50),
+            check("partial_run_unpublished", partial["unpublished"]),
+            check("total_pages", recovered["pages"], 75),
+            check("same_distinct_order_count", recovered["distinct_orders"], clean["distinct_orders"]),
+            check("same_content_checksum", recovered["sha256"], clean["sha256"])], {
+                "recovered": recovered, "clean": clean, "partial_evidence": partial,
+                "execution": "resumed verification; committed extraction jobs reused"}
 
 
 def command_json(*args):

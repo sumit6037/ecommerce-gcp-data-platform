@@ -67,12 +67,15 @@ def outcome(checks):
     return "INCOMPLETE" if not checks else "PASSED" if all(c["passed"] for c in checks) else "FAILED"
 
 
-def content_summary(manifest):
+def content_summary(manifest, reader=None):
     """Compare API contents, excluding run-specific pagination cursors and lineage."""
     rows = []
     raw = store("raw")
     for obj in manifest["objects"]:
-        rows.extend(json.loads(raw.get(obj["key"]))["data"])
+        data = reader(obj["key"]) if reader else raw.get(obj["key"])
+        if digest(data) != obj["sha256"]:
+            raise ValueError("raw page checksum mismatch: " + obj["key"])
+        rows.extend(json.loads(data)["data"])
     unique = latest(rows, ("order_id",))
     return {"distinct_orders": len(unique), "sha256": digest(canonical(unique)), "pages": manifest["pages"]}
 
@@ -252,16 +255,21 @@ class Suite:
         checks = []
         try:
             with chaos({"rate_429": 0, "rate_5xx": 0, "rate_slow": 0, "duplicates": True, "seed": 42}, self.private / "chaos-backup.json"):
+                if not os.getenv("LOCAL_ROOT") and self.options.get("resume"):
+                    from .acceptance_cloud import resume_extraction_evidence
+                    return resume_extraction_evidence(self, start, revision)
                 if store("raw").list(prefix + "/"):
                     raise Blocked("This session already attempted its crash test. Use a new session.")
                 if not os.getenv("LOCAL_ROOT"):
                     from .acceptance_cloud import cloud_extraction
                     partial = cloud_extraction(self, start, revision, interrupted=True)
+                    self.save_state(1, {"partial": partial})
                     checks += [check("cloud_run_job_failed", partial["failed"]),
                                check("interrupted_at_page_50", partial["page_objects"], 50),
                                check("partial_run_unpublished", partial["unpublished"])]
-                    recovered = content_summary(cloud_extraction(self, start, revision))
-                    clean = content_summary(cloud_extraction(self, start, f"scn-{self.session}-clean"))
+                    from .acceptance_cloud import summarize_extraction
+                    recovered = summarize_extraction(self, cloud_extraction(self, start, revision), "recovered")
+                    clean = summarize_extraction(self, cloud_extraction(self, start, f"scn-{self.session}-clean"), "clean")
                     checks += [check("total_pages", recovered["pages"], 75),
                                check("same_distinct_order_count", recovered["distinct_orders"], clean["distinct_orders"]),
                                check("same_content_checksum", recovered["sha256"], clean["sha256"])]

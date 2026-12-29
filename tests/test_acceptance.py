@@ -177,10 +177,65 @@ class AcceptanceTests(unittest.TestCase):
         row = {"order_id": "o1", "updated_at": "2026-12-01T01:00:00Z"}
         store("raw").put("a.json", canonical({"data": [row, row], "next_page_token": "a"}))
         store("raw").put("b.json", canonical({"data": [row], "next_page_token": "b"}))
-        a = content_summary({"objects": [{"key": "a.json"}], "pages": 1})
-        b = content_summary({"objects": [{"key": "b.json"}], "pages": 1})
+        a = content_summary({"objects": [{"key": "a.json", "sha256": digest(store("raw").get("a.json"))}], "pages": 1})
+        b = content_summary({"objects": [{"key": "b.json", "sha256": digest(store("raw").get("b.json"))}], "pages": 1})
         self.assertEqual(a, b)
         self.assertEqual(a["distinct_orders"], 1)
+
+    def test_raw_page_verification_cannot_skip_a_checksum_failure(self):
+        store("raw").put("bad.json", canonical({"data": []}))
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            content_summary({"objects": [{"key": "bad.json", "sha256": "incorrect"}], "pages": 1})
+
+    def test_verified_summary_is_resumable_without_persisting_raw_rows(self):
+        from commerce.acceptance_cloud import summarize_extraction
+        body = canonical({"data": [{"order_id": "o1", "customer_id": "CUST-PRIVATE", "updated_at": "2026-12-01T01:00:00Z"}]})
+        manifest = {"objects": [{"key": "page.json", "sha256": digest(body)}], "pages": 1}
+        self.suite.options["download_transport"] = "gcloud"
+        with patch("commerce.acceptance_cloud.subprocess.run", return_value=SimpleNamespace(stdout=body)) as download:
+            first = summarize_extraction(self.suite, manifest, "recovered")
+            second = summarize_extraction(self.suite, manifest, "recovered")
+        self.assertEqual(first, second)
+        self.assertEqual(download.call_count, 1)
+        self.assertNotIn("CUST-PRIVATE", (self.suite.private / "scenario-01.json").read_text())
+
+    def test_cloud_extraction_reuses_a_committed_run_without_executing_job(self):
+        from commerce.acceptance_cloud import cloud_extraction
+        manifest = {"objects": [], "pages": 75}
+        with patch("commerce.storage.committed", return_value=manifest) as commit, \
+             patch("commerce.acceptance_cloud.subprocess.run") as execute:
+            result = cloud_extraction(self.suite, "2026-12-01T00:00:00Z", "revision")
+        self.assertEqual(result, manifest)
+        self.assertFalse(commit.call_args.kwargs["verify_objects"])
+        execute.assert_not_called()
+
+    def test_resume_cannot_invent_missing_crash_evidence(self):
+        from commerce.acceptance_cloud import resume_extraction_evidence
+        with patch("commerce.acceptance_cloud.command_json", return_value=[]):
+            with self.assertRaisesRegex(Blocked, "No saved partial checkpoint"):
+                resume_extraction_evidence(self.suite, "2026-12-01T00:00:00Z", "revision")
+
+    def test_resume_rejects_marker_created_before_the_failure(self):
+        from commerce.acceptance_cloud import resume_extraction_evidence
+        blob = SimpleNamespace(reload=lambda **kwargs: None, time_created=timestamp("2026-12-29T12:00:00Z"))
+        raw = SimpleNamespace(bucket=SimpleNamespace(blob=lambda key: blob))
+        with patch("commerce.acceptance_cloud.command_json", return_value=[{"timestamp": "2026-12-29T12:01:00Z"}]), \
+             patch("commerce.acceptance_cloud.store", return_value=raw):
+            with self.assertRaisesRegex(Blocked, "Cannot prove"):
+                resume_extraction_evidence(self.suite, "2026-12-01T00:00:00Z", "revision")
+
+    def test_resume_uses_real_failure_timestamp_and_later_marker(self):
+        from commerce.acceptance_cloud import resume_extraction_evidence
+        blob = SimpleNamespace(reload=lambda **kwargs: None, time_created=timestamp("2026-12-29T12:02:00Z"))
+        raw = SimpleNamespace(bucket=SimpleNamespace(blob=lambda key: blob))
+        summary = {"distinct_orders": 16667, "sha256": "same-content", "pages": 75}
+        with patch("commerce.acceptance_cloud.command_json", return_value=[{"timestamp": "2026-12-29T12:01:00Z"}]), \
+             patch("commerce.acceptance_cloud.store", return_value=raw), \
+             patch("commerce.acceptance_cloud.cloud_extraction", return_value={}), \
+             patch("commerce.acceptance_cloud.summarize_extraction", return_value=summary):
+            checks, observations = resume_extraction_evidence(self.suite, "2026-12-01T00:00:00Z", "revision")
+        self.assertEqual(outcome(checks), "PASSED")
+        self.assertIn("page-50 failure log", observations["partial_evidence"]["provenance"])
 
     def test_crash_recovery_exercises_75_real_extractor_pages(self):
         rows = [{"order_id": f"ORD-{n:06}", "updated_at": "2026-12-01T01:00:00Z"} for n in range(16667)]

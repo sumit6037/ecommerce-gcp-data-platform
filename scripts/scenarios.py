@@ -32,6 +32,9 @@ def main():
     parser.add_argument("--stop-airflow", action="store_true")
     parser.add_argument("--restart-airflow", action="store_true")
     parser.add_argument("--no-publish", action="store_true")
+    parser.add_argument("--resume", action="store_true", help="Resume scenario 1 from existing cloud/checkpoint evidence")
+    parser.add_argument("--download-transport", choices=["sdk", "gcloud"], default="sdk",
+                        help="Raw-page verification transport; gcloud helps diagnose SDK download timeouts")
     args = parser.parse_args()
     os.chdir(ROOT)
     if args.command == "list":

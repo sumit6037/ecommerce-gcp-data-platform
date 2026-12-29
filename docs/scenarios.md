@@ -124,6 +124,25 @@ from the semantic comparison. No raw order/customer payload is committed as
 public evidence. If the source day is not a 75-page day, the test fails rather
 than claiming the required scenario ran.
 
+If Cloud Shell times out while downloading verification pages, resume the same
+session instead of repeating the crash/recovery jobs:
+
+```bash
+scn 1 --phase run --resume --download-transport=gcloud
+```
+
+Committed manifests are reused. Pages are downloaded once and checksum-verified
+while computing the semantic summary; raw responses remain in memory. Verified
+aggregate summaries are checkpointed against their manifest checksum so a later
+clean-run download failure can resume without rereading the recovered run.
+The optional gcloud transport uses `gcloud storage cat` rather than the Python
+SDK download connection. It does not skip checksum verification.
+
+For sessions started before partial-state persistence was added, resume requires
+an actual page-50 Cloud Run failure log and a completion marker whose GCS creation
+timestamp is later than that failure. If those observations cannot be recovered,
+the runner returns BLOCKED instead of inventing a passing partial-run check.
+
 ## 2. API chaos for one real hour
 
 ```bash
