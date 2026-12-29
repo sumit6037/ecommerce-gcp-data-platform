@@ -288,6 +288,10 @@ from Git. See [evidence/README.md](evidence/README.md) for acceptance status.
 Implemented checks are not cloud pass claims: actual alert delivery, automatic
 cutoff/late-file recovery and post-deletion replay still require live evidence.
 
+For the submission's scenario-by-scenario expected outcomes and known blockers,
+see [Scenario outcome assessment](docs/scenario-outcome-assessment.md). It separates
+the recorded scenario 1 cloud pass from predictions for unverified scenarios.
+
 ## Changes at 100x scale
 
 At approximately 100 million orders and proportionally larger snapshots:
