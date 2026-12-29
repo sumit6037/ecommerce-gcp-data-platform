@@ -396,6 +396,21 @@ its own contact. Restore the prior schedule states after the final sweep.
 
 ## Evidence and review
 
+If a checkpoint returns `ERROR` with only an exception type, run the read-only
+diagnostic probes before retrying a scenario:
+
+```bash
+python3 scripts/scenarios.py doctor --project="$PROJECT" --session="$SESSION" --day="$DAY"
+```
+
+This refreshes ADC and reads the source-catalog metadata and one Firestore lease
+document with bounded timeouts and RPC retries disabled. It does not create a
+lease, change chaos, submit a job or alter fixtures. The public result identifies
+the failing probe. Full exception chains from probes and scenario failures are
+saved in owner-readable files under ignored `evidence/private/SESSION/`. Review
+those locally; never commit them or paste credentials/contact payloads from them.
+The public report contains only exception types and private-file pointers.
+
 ```bash
 python3 scripts/scenarios.py report --session="$SESSION"
 git status --short

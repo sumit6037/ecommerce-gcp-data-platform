@@ -13,6 +13,7 @@ import os
 import re
 import time
 import threading
+import traceback
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -46,6 +47,16 @@ CASES = {
 
 class Blocked(RuntimeError):
     """A real prerequisite is missing; do not manufacture a passing observation."""
+
+
+def private_diagnostic(directory, label, error):
+    """Full provider error chains belong only in ignored, owner-readable files."""
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    path = Path(directory) / f"{stamp}-{label}.txt"
+    descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as output:
+        output.writelines(traceback.TracebackException.from_exception(error).format())
+    return str(path)
 
 
 def check(name, actual, expected=True):
@@ -216,9 +227,9 @@ class Suite:
         except Blocked as exc:
             status, checks, observations = "BLOCKED", [], {"reason": str(exc)}
         except Exception as exc:
-            # Never serialize provider exceptions: an HTTP or SQL error can echo
-            # credentials or contact payloads. Inspect private console logs separately.
-            status, checks, observations = "ERROR", [], {"exception_type": type(exc).__name__}
+            # Public evidence contains only type and a pointer, never the message.
+            private = private_diagnostic(self.private, f"scenario-{number:02}-{phase}", exc)
+            status, checks, observations = "ERROR", [], {"exception_type": type(exc).__name__, "private_diagnostics": private}
         report = {"schema_version": 1, "kind": "local-acceptance-test" if os.getenv("LOCAL_ROOT") else "live-cloud-checkpoint", "project": self.project,
                   "session": self.session, "scenario": number, "title": CASES[number][0], "phase": phase,
                   "day": str(self.day), "started_at": started, "completed_at": iso(datetime.now(UTC)),

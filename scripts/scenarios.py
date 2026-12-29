@@ -16,7 +16,7 @@ from commerce.acceptance import Blocked, CASES, Suite
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["list", "run", "report", "process", "finish", "retire", "restore-chaos"])
+    parser.add_argument("command", choices=["list", "run", "report", "process", "finish", "retire", "restore-chaos", "doctor"])
     parser.add_argument("scenario", type=int, nargs="?")
     parser.add_argument("--project")
     parser.add_argument("--region", default="us-central1")
@@ -61,6 +61,11 @@ def main():
         parser.error("Live runner refuses LOCAL_ROOT; local tests are not cloud evidence")
     options = {k: v for k, v in vars(args).items() if k not in {"project", "session", "day", "region"}}
     suite = Suite(args.project, args.session, args.day, args.region, **options)
+    if args.command == "doctor":
+        from commerce.acceptance_diagnostics import diagnose
+        report = diagnose(suite)
+        print(json.dumps(report, indent=2))
+        return 0 if all(c["status"] == "OK" for c in report["checks"]) else 1
     if args.command == "run":
         from commerce.acceptance_cloud import command_json
         service = command_json("gcloud", "run", "services", "describe", "commerce-orders-api", "--project", args.project, "--region", args.region)

@@ -124,7 +124,26 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(report["status"], "ERROR")
         self.assertEqual(report["kind"], "local-acceptance-test")
         self.assertNotIn("PRIVATE-CONTACT", path.read_text())
-        self.assertEqual(report["observations"], {"exception_type": "RuntimeError"})
+        self.assertEqual(report["observations"]["exception_type"], "RuntimeError")
+        self.assertIn("PRIVATE-CONTACT", Path(report["observations"]["private_diagnostics"]).read_text())
+
+    def test_doctor_retains_details_privately_without_starting_a_scenario(self):
+        from commerce.acceptance_diagnostics import diagnose
+        def unavailable():
+            raise RuntimeError("nested provider cause: PRIVATE-CONTACT")
+        report = diagnose(self.suite, {"adc": lambda: {"credential_module": "test"}, "firestore": unavailable})
+        self.assertEqual(report["checks"][1]["status"], "ERROR")
+        self.assertNotIn("PRIVATE-CONTACT", json.dumps(report))
+        self.assertIn("PRIVATE-CONTACT", Path(report["checks"][1]["private_diagnostics"]).read_text())
+
+    def test_doctor_does_not_probe_resources_after_adc_failure(self):
+        from commerce.acceptance_diagnostics import diagnose
+        def unavailable():
+            raise RuntimeError("ADC unavailable")
+        with patch.object(self.suite, "case1") as scenario:
+            report = diagnose(self.suite, {"adc": unavailable, "gcs": lambda: self.fail("resource should not be probed")})
+        self.assertEqual(report["checks"][1]["status"], "SKIPPED")
+        scenario.assert_not_called()
 
     def test_blocked_report_is_not_a_cloud_pass(self):
         report, _ = self.suite.run(6, "resolve")
