@@ -56,7 +56,9 @@ def main():
     from .extractor import extract
     configure_logging()
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["seed", "generate", "advance", "extract", "vault", "publish", "delete", "release"])
+    parser.add_argument("command", choices=["seed", "generate", "repair-items", "advance", "extract", "vault", "publish", "delete", "release"])
+    parser.add_argument("--start")
+    parser.add_argument("--end")
     parser.add_argument("--date", default=os.getenv("LOGICAL_DATE"))
     parser.add_argument("--source", default=os.getenv("SOURCE", "all"))
     parser.add_argument("--run-id", default=os.getenv("RUN_ID"))
@@ -76,6 +78,17 @@ def main():
             epoch = datetime.fromisoformat(os.getenv("SOURCE_EPOCH", "2026-10-01T00:00:00Z").replace("Z", "+00:00"))
             for offset in range(int(os.getenv("HISTORY_DAYS", "60"))):
                 generate_files((epoch + timedelta(days=offset)).date().isoformat())
+    elif args.command == "repair-items":
+        if not args.start or not args.end:
+            parser.error("repair-items requires --start and --end YYYY-MM-DD")
+        start, end = datetime.strptime(args.start, "%Y-%m-%d"), datetime.strptime(args.end, "%Y-%m-%d")
+        if start > end:
+            parser.error("start must be <= end")
+        while start <= end:
+            repair_day = start.date().isoformat()
+            generate_files(repair_day, "items", malformed_rate=0, repair=True)
+            logging.info("repaired synthetic items date=%s", repair_day)
+            start += timedelta(days=1)
     elif args.command == "advance":
         advance_orders(args.date or datetime.now(UTC).replace(minute=0, second=0, microsecond=0).isoformat())
     elif args.command == "generate":

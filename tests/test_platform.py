@@ -7,7 +7,7 @@ import uuid
 import unittest
 import urllib.error
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from commerce.core import canonical, customer_token, digest, enforce_schema, latest, reconcile, timestamp, window
@@ -17,6 +17,23 @@ from commerce.storage import Conflict, LocalStore, committed, publish, store
 
 
 class PlatformTests(unittest.TestCase):
+    def test_item_repair_restores_source_totals_and_supersedes_correction(self):
+        import csv
+        from commerce.sources import generate_files, seed_orders, order
+        with patch.dict(os.environ, {"ITEMS_DELAY_HOURS": "0"}):
+            seed_orders(10, 1, "2026-12-23T00:00:00Z")
+            generate_files("2026-12-23", "items", correction=True, malformed_rate=0)
+            generate_files("2026-12-23", "items", malformed_rate=0, repair=True)
+        landing = store("landing")
+        keys = [k for k in landing.list("items/") if k.endswith(".csv")]
+        self.assertEqual(len(keys), 2)
+        repaired = next(k for k in keys if "repaired-v1" in k)
+        from decimal import Decimal
+        for row in csv.DictReader(io.StringIO(landing.get(repaired).decode())):
+            original = order(int(row["order_id"].split("-")[1]), 10, 1, "2026-12-23T00:00:00Z")
+            self.assertEqual(Decimal(row["quantity"]) * Decimal(row["unit_price"]), Decimal(original["order_total"]))
+            self.assertGreater(timestamp(row["updated_at"]), timestamp(original["updated_at"]) + timedelta(days=1))
+
     def setUp(self):
         Path(".local/tests").mkdir(parents=True, exist_ok=True)
         self.test_root = Path(".local/tests").resolve() / uuid.uuid4().hex

@@ -103,13 +103,15 @@ def day_orders(day, catalog):
     return latest(rows, ("order_id",))
 
 
-def generate_files(day: str, source="all", correction=False, malformed_rate=0.0005, drift="none"):
+def generate_files(day: str, source="all", correction=False, malformed_rate=0.0005, drift="none", repair=False):
+    if repair and (source != "items" or correction or malformed_rate != 0 or drift != "none"):
+        raise ValueError("repair requires clean items without correction or drift")
     storage = store("landing")
     catalog = json.loads(store("source").get("catalog.json"))
     customers = int(os.getenv("CUSTOMER_COUNT", "200000"))
     products = int(os.getenv("PRODUCT_COUNT", "5000"))
     daily_index = (timestamp(day + "T00:00:00Z") - timestamp(catalog["epoch"])).days
-    revision = f"{'corrected' if correction else 'original'}-{drift}-{malformed_rate}"
+    revision = f"{'repaired-v1' if repair else 'corrected' if correction else 'original'}-{drift}-{malformed_rate}"
     metadata = {"date": day, "revision": revision, "updated_at": day + "T01:00:00Z"}
     if source in {"all", "items"}:
         rows = []
@@ -122,6 +124,14 @@ def generate_files(day: str, source="all", correction=False, malformed_rate=0.00
             row = {"order_id": entry["order_id"], "item_id": "ITEM-1", "product_id": f"P{product}",
                    "quantity": 1 + n % 4 + int(correction), "unit_price": str(Decimal(10 + n % 200) + Decimal("0.25")),
                    "updated_at": iso(timestamp(entry["updated_at"]) + timedelta(days=1 if correction else 0))}
+            if repair:
+                # Restore this synthetic source's one-line order from its source
+                # total, preserving older bad revisions as recovery evidence.
+                quantity = Decimal(entry["order_total"]) / Decimal(row["unit_price"])
+                if quantity <= 0 or quantity != quantity.to_integral_value():
+                    raise ValueError(f"cannot repair non-integral source order {entry['order_id']}")
+                row["quantity"] = int(quantity)
+                row["updated_at"] = iso(timestamp(entry["updated_at"]) + timedelta(days=2))
             # Deterministic sample, not random per execution.
             if int(digest(str(n).encode())[:8], 16) / 2**32 < malformed_rate:
                 row["quantity"] = "not-a-number"
